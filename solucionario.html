@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Compilador de Solucionarios y Rúbricas BG1 / FQ2</title>
+
+  <!-- Google Fonts: Roboto Mono y Courgette -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Roboto+Mono:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- Paged.js fijado en versión estable 0.4.3 -->
+  <script>
+    window.PagedConfig = { auto: false };
+  </script>
+  <script src="https://unpkg.com/pagedjs@0.4.3/dist/paged.polyfill.js"></script>
+
+  <style id="ui-styles">
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --border: #d0d7de;
+      --primary: #1f5f4a;
+      --primary-hover: #174938;
+      --accent: #9a3412;
+      --text: #1f2328;
+      --muted: #57606a;
+      --err-bg: #ffebe9;
+      --err-text: #cf222e;
+      --warn-bg: #fff8c5;
+      --warn-text: #7d4e00;
+      --ok-bg: #dafbe1;
+      --ok-text: #116329;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #app-ui {
+      max-width: 1020px;
+      margin: 22px auto;
+      padding: 20px 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .back-link {
+      font-size: 0.88rem;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .back-link:hover { text-decoration: underline; }
+
+    #app-ui h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    #app-ui p.subtitle {
+      margin: 4px 0 16px 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .dropzone {
+      border: 2px dashed #8c959f;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      background: #fafbfc;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eef7f4;
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px;
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .segmented button {
+      border: none;
+      border-radius: 0;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .segmented button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .options-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    label.file-btn {
+      display: inline-block;
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f6f8fa;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+
+    #status {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.89rem;
+      display: none;
+      white-space: pre-wrap;
+    }
+    #status.error { display: block; background: var(--err-bg); color: var(--err-text); border: 1px solid #ff8182; }
+    #status.warn  { display: block; background: var(--warn-bg); color: var(--warn-text); border: 1px solid #d4a72c; }
+    #status.ok    { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #4ac26b; }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    #preview-container {
+      margin: 20px auto 40px auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pagedjs_pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pagedjs_page {
+      background: #ffffff;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.16);
+    }
+
+    @media print {
+      body { background: #ffffff !important; }
+      #app-ui { display: none !important; }
+      #preview-container { margin: 0 !important; display: block !important; }
+      .pagedjs_pages { display: block !important; gap: 0 !important; }
+      .pagedjs_page { box-shadow: none !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-ui">
+    <div class="topbar">
+      <h1>Compilador de Solucionarios y Rúbricas BG1 / FQ2</h1>
+      <a class="back-link" href="index.html">← Volver al portal de herramientas</a>
+    </div>
+    <p class="subtitle">
+      100 % local en tu navegador. Valida sumatorios de rúbrica y genera dos PDFs independientes desde el mismo <code>solucionario.json</code>: <strong>Solucionario detallado para el alumnado</strong> (A4 vertical) y <strong>Rúbrica docente cerrada</strong> (A4 horizontal).
+    </p>
+
+    <div id="dropzone" class="dropzone">
+      <strong>Arrastra aquí tu <code>solucionario.json</code></strong> (si el examen se generó en varios lotes, p. ej. <code>A_B.json</code> y <code>C_D.json</code>, arrástralos todos juntos para fusionarlos)<br />
+      <span style="font-size: 0.84rem; color: #57606a;">o haz clic para seleccionar uno o varios archivos .json</span>
+      <input id="file-input" type="file" multiple accept=".json" />
+    </div>
+
+    <div class="mode-bar">
+      <div class="segmented" role="group" aria-label="Vista de documento">
+        <button id="btn-mode-alumno" type="button" class="active">Vista Alumnado (Solucionario)</button>
+        <button id="btn-mode-rubrica" type="button">Vista Docente (Rúbrica + Avisos)</button>
+      </div>
+      <div class="options-inline">
+        <label><input id="chk-duplex" type="checkbox" checked /> Dúplex (hoja en blanco entre modelos)</label>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <label class="file-btn">
+        Subir logotipo del centro (opcional)
+        <input id="logo-input" type="file" accept="image/*" />
+      </label>
+      <button id="btn-sample" type="button">Cargar ejemplo de prueba</button>
+      <button id="btn-download-merged" type="button" disabled>Descargar JSON fusionado</button>
+      <button id="btn-print" type="button" class="primary" disabled>Imprimir / Guardar PDF</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="hint">
+      <strong>Al guardar en PDF (Chrome / Edge):</strong> selecciona <em>Destino: Guardar como PDF</em>, <em>Márgenes: Ninguno</em>, activa <em>Gráficos de fondo</em> y <strong>desmarca</strong> <em>Encabezados y pies de página</em>. La orientación (vertical en Alumnado / horizontal en Rúbrica) se ajusta automáticamente.
+    </div>
+  </div>
+
+  <div id="preview-container"></div>
+
+  <script>
+    const ASIGNATURAS_META = {
+      BG1: {
+        nombre: "Biología y Geología",
+        curso: "1º ESO",
+        departamento: "DEPARTAMENTO DE BIOLOGÍA Y GEOLOGÍA",
+      },
+      FQ2: {
+        nombre: "Física y Química",
+        curso: "2º ESO",
+        departamento: "DEPARTAMENTO DE FÍSICA Y QUÍMICA",
+      },
+    };
+
+    const VALID_TYPES = new Set([
+      "relacionar", "huecos", "vf", "desarrollo", "tabla",
+      "secuenciacion", "intruso", "errores_texto", "comparacion",
+      "glosario", "comentario", "operaciones", "problema",
+      "clasificacion", "apartados", "grafica", "imagen", "opcion_multiple"
+    ]);
+
+    const CATEGORIA_AVISO_LABELS = {
+      errata: "ERRATA / DATO CONTRADICTORIO",
+      ambiguo: "ENUNCIADO AMBIGUO",
+      desajuste_curricular: "DESAJUSTE CURRICULAR / FUENTES",
+      descuadre_puntuacion: "DESCUADRE DE PUNTUACIÓN",
+      imagen_faltante: "IMAGEN O GRÁFICA FALTANTE",
+      convenio: "CONVENIO CIENTÍFICO",
+      general: "AVISO GENERAL"
+    };
+
+    let currentData = null;
+    let currentView = "alumno"; // "alumno" | "rubrica"
+    let customLogoDataUrl = null;
+    const DEFAULT_LOGO_DATA_URL = "data:image/png;base64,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"; // Puede inyectarse en Base64 con el script local
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+    const logoInput = document.getElementById("logo-input");
+    const btnModeAlumno = document.getElementById("btn-mode-alumno");
+    const btnModeRubrica = document.getElementById("btn-mode-rubrica");
+    const chkDuplex = document.getElementById("chk-duplex");
+    const btnSample = document.getElementById("btn-sample");
+    const btnDownloadMerged = document.getElementById("btn-download-merged");
+    const btnPrint = document.getElementById("btn-print");
+    const statusBox = document.getElementById("status");
+    const previewContainer = document.getElementById("preview-container");
+
+    function showStatus(msg, level = "ok") {
+      statusBox.textContent = msg;
+      statusBox.className = level;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtNum(val) {
+      if (val === null || val === undefined || val === "") return "—";
+      const n = Number(val);
+      if (Number.isNaN(n)) return escapeHtml(val);
+      return String(Math.round(n * 1000) / 1000).replace(".", ",");
+    }
+
+    function renderLatex(formula, displayMode) {
+      try {
+        return katex.renderToString(formula.trim(), {
+          displayMode,
+          throwOnError: false,
+          strict: false,
+        });
+      } catch (e) {
+        return escapeHtml(formula);
+      }
+    }
+
+    function formatRichText(text) {
+      if (!text) return "";
+      let work = String(text);
+      const mathTokens = [];
+
+      work = work.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+        const token = `@@MATHBLOCK${mathTokens.length}@@`;
+        mathTokens.push([token, `<div class="math-block">${renderLatex(expr, true)}</div>`]);
+        return token;
+      });
+
+      work = work.replace(/(?<!\\)\$([\s\S]+?)(?<!\\)\$/g, (_, expr) => {
+        const token = `@@MATHINLINE${mathTokens.length}@@`;
+        mathTokens.push([token, renderLatex(expr, false)]);
+        return token;
+      });
+
+      work = work.replace(/\\\$/g, "$");
+
+      const tagTokens = [];
+      work = work.replace(/<(\/?(?:sup|sub|br)\s*\/?)>/gi, (_, inner) => {
+        const token = `@@TAG${tagTokens.length}@@`;
+        tagTokens.push([token, `<${inner.toLowerCase()}>`]);
+        return token;
+      });
+
+      work = escapeHtml(work);
+      for (const [token, rawTag] of tagTokens) work = work.replace(token, rawTag);
+
+      work = work.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      work = work.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>");
+      work = work.replace(/\n/g, "<br>");
+
+      for (const [token, mathHtml] of mathTokens) work = work.replace(token, mathHtml);
+      return work;
+    }
+
+    function validateAndAuditData(data) {
+      const warnings = [];
+      const codigoAsig = String(data.asignatura || "").toUpperCase();
+      if (!ASIGNATURAS_META[codigoAsig]) {
+        throw new Error(`Asignatura no válida: '${data.asignatura}'. Debe ser 'BG1' o 'FQ2'.`);
+      }
+      if (!Array.isArray(data.modelos) || data.modelos.length === 0) {
+        throw new Error("El JSON no contiene ningún modelo en el array 'modelos'.");
+      }
+
+      const seenModels = new Set();
+      let totalAvisosDocentes = Array.isArray(data.avisos_docentes_globales)
+        ? data.avisos_docentes_globales.length
+        : 0;
+
+      for (const modelo of data.modelos) {
+        const mid = String(modelo.id ?? "Único");
+        if (seenModels.has(mid)) {
+          warnings.push(`Modelo duplicado detectado: '${mid}'.`);
+        }
+        seenModels.add(mid);
+
+        if (!Array.isArray(modelo.preguntas) || modelo.preguntas.length === 0) {
+          throw new Error(`Modelo ${mid}: no contiene preguntas.`);
+        }
+
+        let sumaModelo = 0;
+        let hasPoints = false;
+
+        for (const p of modelo.preguntas) {
+          if (p.numero === undefined || !p.tipo || !p.enunciado_resumen) {
+            throw new Error(`Modelo ${mid}: falta 'numero', 'tipo' o 'enunciado_resumen' en una pregunta.`);
+          }
+          if (!VALID_TYPES.has(p.tipo)) {
+            warnings.push(`Modelo ${mid}, P${p.numero}: tipo '${p.tipo}' fuera del catálogo estándar de 18 tipos.`);
+          }
+          if (p.aviso_docente && p.aviso_docente.detalle) {
+            totalAvisosDocentes += 1;
+          }
+
+          if (p.puntos !== null && p.puntos !== undefined) {
+            hasPoints = true;
+            sumaModelo += Number(p.puntos);
+          }
+
+          if (Array.isArray(p.rubrica_docente) && p.rubrica_docente.length > 0) {
+            let sumaRubrica = 0;
+            let rubHasPts = false;
+            for (const item of p.rubrica_docente) {
+              for (const req of ["apartado", "respuesta_exacta", "conceptos_minimos_obligatorios", "variantes_aceptables", "errores_frecuentes_y_penalizaciones"]) {
+                if (!(req in item)) {
+                  throw new Error(`Modelo ${mid}, P${p.numero} (ap. ${item.apartado ?? "?"}): falta clave obligatoria '${req}' en rubrica_docente.`);
+                }
+              }
+              if (item.puntos !== null && item.puntos !== undefined) {
+                rubHasPts = true;
+                sumaRubrica += Number(item.puntos);
+              }
+            }
+            if (rubHasPts && p.puntos !== null && p.puntos !== undefined) {
+              if (Math.abs(sumaRubrica - Number(p.puntos)) > 1e-3) {
+                warnings.push(`Modelo ${mid}, P${p.numero}: los subapartados de la rúbrica suman ${fmtNum(sumaRubrica)} p pero la pregunta vale ${fmtNum(p.puntos)} p.`);
+              }
+            }
+          }
+        }
+
+        if (hasPoints && modelo.puntuacion_total !== null && modelo.puntuacion_total !== undefined && !modelo.regla_optativas) {
+          if (Math.abs(sumaModelo - Number(modelo.puntuacion_total)) > 1e-3) {
+            warnings.push(`Modelo ${mid}: las preguntas suman ${fmtNum(sumaModelo)} p pero puntuacion_total es ${fmtNum(modelo.puntuacion_total)} p.`);
+          }
+        }
+      }
+
+      return { warnings, totalAvisosDocentes };
+    }
+
+    function getLogoHtml() {
+      if (customLogoDataUrl) return `<img src="${customLogoDataUrl}" alt="Logo" />`;
+      if (DEFAULT_LOGO_DATA_URL) return `<img src="${DEFAULT_LOGO_DATA_URL}" alt="Logo IES" />`;
+      return `<img src="logo_IES_PJP.png" alt="" onerror="this.style.display='none'" />`;
+    }
+
+    function renderTableHtml(tableObj) {
+      if (!tableObj || !Array.isArray(tableObj.filas) || tableObj.filas.length === 0) return "";
+      let thead = "";
+      if (Array.isArray(tableObj.cabeceras) && tableObj.cabeceras.length > 0) {
+        thead = `<thead><tr>${tableObj.cabeceras.map((c) => `<th>${formatRichText(c)}</th>`).join("")}</tr></thead>`;
+      }
+      const rows = tableObj.filas
+        .map((r) => `<tr>${r.map((c) => `<td>${formatRichText(c)}</td>`).join("")}</tr>`)
+        .join("");
+      return `<table class="tabla-solucion">${thead}<tbody>${rows}</tbody></table>`;
+    }
+
+    function renderHeaderHtml(meta, departamento, profesor, anio, badgeText, modeloId, totalPts) {
+      const ptsLabel = totalPts !== null && totalPts !== undefined ? ` · ${fmtNum(totalPts)} puntos` : "";
+      return `
+        <header class="encabezado-apertura">
+          <div class="enc-col-logo">${getLogoHtml()}</div>
+          <div class="enc-col-materia">
+            <div class="enc-asignatura">${meta.nombre}</div>
+            <div class="enc-curso">${meta.curso} · <span class="badge-doc">${escapeHtml(badgeText)}</span></div>
+          </div>
+          <div class="enc-col-meta">
+            <div class="enc-departamento">${departamento}</div>
+            <div class="enc-profesor">${profesor} ${anio}</div>
+            <div class="enc-modelo">MODELO ${escapeHtml(modeloId)}${ptsLabel}</div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderStudentViewHtml(data) {
+      const meta = ASIGNATURAS_META[String(data.asignatura).toUpperCase()];
+      const departamento = escapeHtml(data.departamento || meta.departamento);
+      const profesor = escapeHtml(data.profesor || "Luis Ángel Marqués Calvo");
+      const anio = escapeHtml(data.anio || new Date().getFullYear());
+      const titulo = formatRichText(data.titulo_examen || "Solucionario");
+      const convenciones = data.convenciones_calculo ? `<div class="meta-bar"><strong>Convenciones de cálculo:</strong> ${formatRichText(data.convenciones_calculo)}</div>` : "";
+
+      const modelosHtml = data.modelos.map((modelo) => {
+        const mid = modelo.id ?? "Único";
+        const optHtml = modelo.regla_optativas
+          ? `<div class="meta-bar"><strong>Optatividad:</strong> ${formatRichText(modelo.regla_optativas)}</div>`
+          : "";
+
+        const preguntasHtml = modelo.preguntas.map((p) => {
+          const sol = p.solucion_alumnado;
+          const ptsTxt = p.puntos !== null && p.puntos !== undefined ? ` (${fmtNum(p.puntos)} p)` : "";
+          const parts = [
+            `<section class="pregunta-sol">`,
+            `<div class="preg-head"><span class="preg-num">Pregunta ${escapeHtml(p.numero)}.</span> ${formatRichText(p.enunciado_resumen)}<span class="preg-pts">${ptsTxt}</span></div>`
+          ];
+
+          if (!sol) {
+            parts.push(`<p class="muted-note"><em>Este archivo JSON no incluye desarrollo de alumnado para esta pregunta (perfil: ${escapeHtml(data.perfil_solucionario || "docente")}).</em></p>`);
+          } else {
+            if (sol.introduccion) {
+              parts.push(`<div class="sol-intro">${formatRichText(sol.introduccion)}</div>`);
+            }
+            if (sol.tabla_resuelta) {
+              parts.push(renderTableHtml(sol.tabla_resuelta));
+            }
+            if (Array.isArray(sol.pasos) && sol.pasos.length > 0) {
+              for (const paso of sol.pasos) {
+                const ap = paso.apartado && String(paso.apartado).toLowerCase() !== "general"
+                  ? `<strong>${escapeHtml(paso.apartado)})</strong> `
+                  : "";
+                const breve = paso.enunciado_breve ? `<span class="enun-breve">${formatRichText(paso.enunciado_breve)}:</span> ` : "";
+                const resFinal = paso.respuesta_final
+                  ? `<div class="resp-final"><strong>Respuesta:</strong> ${formatRichText(paso.respuesta_final)}</div>`
+                  : "";
+                parts.push(
+                  `<div class="paso-bloque">` +
+                    `<div class="paso-linea">${ap}${breve}${formatRichText(paso.desarrollo || "")}</div>` +
+                    resFinal +
+                  `</div>`
+                );
+              }
+            }
+            if (sol.nota_didactica) {
+              parts.push(`<div class="nota-didactica"><strong>Nota didáctica:</strong> ${formatRichText(sol.nota_didactica)}</div>`);
+            }
+          }
+          parts.push(`</section>`);
+          return parts.join("\n");
+        }).join("\n");
+
+        let clavesHtml = "";
+        if (modelo.resumen_claves_test && Array.isArray(modelo.resumen_claves_test.claves)) {
+          const items = modelo.resumen_claves_test.claves
+            .map((c) => `<span class="clave-pill"><strong>${escapeHtml(c.numero)}:</strong> ${escapeHtml(c.correcta)}</span>`)
+            .join(" ");
+          const dist = modelo.resumen_claves_test.distribucion
+            ? `<div class="clave-dist">Distribución: ${Object.entries(modelo.resumen_claves_test.distribucion).map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(v)}`).join(" · ")}</div>`
+            : "";
+          clavesHtml = `<section class="bloque-claves"><div class="preg-head">Tabla resumen de claves (Test)</div><div class="claves-grid">${items}</div>${dist}</section>`;
+        }
+
+        return `
+          <article class="modelo-bloque">
+            ${renderHeaderHtml(meta, departamento, profesor, anio, "SOLUCIONARIO ALUMNADO", mid, modelo.puntuacion_total)}
+            <div class="titulo-doc">${titulo}</div>
+            ${convenciones}
+            ${optHtml}
+            <main>${preguntasHtml}${clavesHtml}</main>
+          </article>
+        `;
+      }).join("\n");
+
+      return `<div class="doc-root vista-alumno">${modelosHtml}</div>`;
+    }
+
+    function renderListHtml(arr) {
+      if (!Array.isArray(arr) || arr.length === 0) return "<span class='empty-cell'>—</span>";
+      if (arr.length === 1) return formatRichText(arr[0]);
+      return `<ul class="rub-list">${arr.map((x) => `<li>${formatRichText(x)}</li>`).join("")}</ul>`;
+    }
+
+    function renderRubricViewHtml(data) {
+      const meta = ASIGNATURAS_META[String(data.asignatura).toUpperCase()];
+      const departamento = escapeHtml(data.departamento || meta.departamento);
+      const profesor = escapeHtml(data.profesor || "Luis Ángel Marqués Calvo");
+      const anio = escapeHtml(data.anio || new Date().getFullYear());
+      const titulo = formatRichText(data.titulo_examen || "Rúbrica de corrección");
+
+      const marcoMap = {
+        hibrido_con_aviso: "Híbrido (fuentes + LOMLOE con aviso)",
+        solo_fuentes: "Estricto a fuentes del cuaderno",
+        lomloe_estandar: "Currículo LOMLOE estándar"
+      };
+      const metaInfo = [
+        data.marco_referencia ? `<strong>Marco:</strong> ${escapeHtml(marcoMap[data.marco_referencia] || data.marco_referencia)}` : "",
+        data.convenciones_calculo ? `<strong>Convenciones:</strong> ${formatRichText(data.convenciones_calculo)}` : ""
+      ].filter(Boolean).join(" &nbsp;|&nbsp; ");
+
+      const globalAvisos = Array.isArray(data.avisos_docentes_globales) ? data.avisos_docentes_globales : [];
+
+      const modelosHtml = data.modelos.map((modelo, mIdx) => {
+        const mid = modelo.id ?? "Único";
+        const modelAvisos = [];
+        if (mIdx === 0) {
+          for (const g of globalAvisos) {
+            modelAvisos.push({
+              origen: "Global",
+              categoria: CATEGORIA_AVISO_LABELS[g.categoria] || String(g.categoria || "AVISO").toUpperCase(),
+              detalle: g.detalle || ""
+            });
+          }
+        }
+        for (const p of modelo.preguntas) {
+          if (p.aviso_docente && p.aviso_docente.detalle) {
+            modelAvisos.push({
+              origen: `Pregunta ${p.numero}`,
+              categoria: CATEGORIA_AVISO_LABELS[p.aviso_docente.categoria] || String(p.aviso_docente.categoria || "AVISO").toUpperCase(),
+              detalle: p.aviso_docente.detalle
+            });
+          }
+        }
+
+        const avisosHtml = modelAvisos.length > 0
+          ? `<div class="caja-avisos">
+               <div class="avisos-titulo">[AVISO DOCENTE] Auditoría de incidencias detectadas (${modelAvisos.length})</div>
+               <ul class="rub-list">
+                 ${modelAvisos.map((a) => `<li><strong>${escapeHtml(a.origen)} — ${escapeHtml(a.categoria)}:</strong> ${formatRichText(a.detalle)}</li>`).join("")}
+               </ul>
+             </div>`
+          : "";
+
+        const optHtml = modelo.regla_optativas
+          ? `<div class="meta-bar"><strong>Regla de optatividad:</strong> ${formatRichText(modelo.regla_optativas)}</div>`
+          : "";
+
+        const rowsHtml = modelo.preguntas.map((p) => {
+          const ptsP = p.puntos !== null && p.puntos !== undefined ? `${fmtNum(p.puntos)} p` : "s/p";
+          const headerRow = `
+            <tr class="fila-pregunta-cab">
+              <td colspan="5">
+                <strong>P${escapeHtml(p.numero)} (${ptsP})</strong> · <em>${escapeHtml(p.tipo)}</em> — ${formatRichText(p.enunciado_resumen)}
+              </td>
+            </tr>
+          `;
+
+          if (!Array.isArray(p.rubrica_docente) || p.rubrica_docente.length === 0) {
+            return headerRow + `<tr><td colspan="5"><em>Sin desglose de rúbrica en este archivo JSON.</em></td></tr>`;
+          }
+
+          const subRows = p.rubrica_docente.map((item) => `
+            <tr>
+              <td class="col-ap"><strong>${escapeHtml(item.apartado)}</strong><br><span class="pts-tag">${fmtNum(item.puntos)} p</span></td>
+              <td class="col-resp">${formatRichText(item.respuesta_exacta)}</td>
+              <td class="col-min">${renderListHtml(item.conceptos_minimos_obligatorios)}</td>
+              <td class="col-var">${renderListHtml(item.variantes_aceptables)}</td>
+              <td class="col-pen">${renderListHtml(item.errores_frecuentes_y_penalizaciones)}</td>
+            </tr>
+          `).join("");
+          return headerRow + subRows;
+        }).join("\n");
+
+        return `
+          <article class="modelo-bloque">
+            ${renderHeaderHtml(meta, departamento, profesor, anio, "RÚBRICA DOCENTE", mid, modelo.puntuacion_total)}
+            <div class="titulo-doc">${titulo}</div>
+            ${metaInfo ? `<div class="meta-bar">${metaInfo}</div>` : ""}
+            ${optHtml}
+            ${avisosHtml}
+            <table class="tabla-rubrica">
+              <thead>
+                <tr>
+                  <th style="width: 9%;">Ap. / Pts</th>
+                  <th style="width: 22%;">Respuesta exacta</th>
+                  <th style="width: 27%;">Conceptos mínimos obligatorios</th>
+                  <th style="width: 20%;">Variantes aceptables</th>
+                  <th style="width: 22%;">Errores frecuentes y penalizaciones</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </article>
+        `;
+      }).join("\n");
+
+      return `<div class="doc-root vista-rubrica">${modelosHtml}</div>`;
+    }
+
+    function buildCss(data, viewMode, duplex) {
+      const tip = data.tipografia || {};
+      const fuente = tip.fuente || "Roboto Mono";
+      const tamanoAlumno = Number(tip.tamano_pt ?? 11);
+      const interlineadoAlumno = Number(tip.interlineado ?? 1.35);
+      const licencia = String(data.licencia || "CC BY-NC-SA 4.0").replace(/"/g, '\\"');
+      const isRubrica = viewMode === "rubrica";
+      const pageSize = isRubrica ? "A4 landscape" : "A4 portrait";
+      const modelBreak = duplex ? "break-before: right;" : "break-before: page;";
+
+      return `
+        @page {
+          size: ${pageSize};
+          margin-top: 8mm;
+          margin-bottom: 14mm;
+          margin-left: 10mm;
+          margin-right: 8mm;
+          @bottom-left {
+            content: "${licencia} · ${isRubrica ? "USO DOCENTE (RÚBRICA)" : "SOLUCIONARIO ALUMNADO"}";
+            font-family: 'Roboto Mono', monospace;
+            font-size: 8.5pt;
+            color: #000000;
+            border-top: 0.9pt solid #000000;
+            vertical-align: top;
+            padding-top: 1.5mm;
+            margin-bottom: 6mm;
+          }
+          @bottom-center {
+            content: "";
+            border-top: 0.9pt solid #000000;
+            margin-bottom: 6mm;
+          }
+          @bottom-right {
+            content: " ";
+            font-family: 'Roboto Mono', monospace;
+            font-size: 8.5pt;
+            color: #000000;
+            border-top: 0.9pt solid #000000;
+            vertical-align: top;
+            padding-top: 1.5mm;
+            margin-bottom: 6mm;
+          }
+        }
+        @page :blank {
+          @bottom-left { content: none; border-top: none; }
+          @bottom-center { content: none; border-top: none; }
+          @bottom-right { content: none; border-top: none; }
+        }
+        ${duplex ? `@page :right { margin-left: 10mm; margin-right: 8mm; } @page :left { margin-left: 8mm; margin-right: 10mm; }` : ""}
+
+        .doc-root {
+          font-family: '${fuente}', 'Roboto Mono', monospace;
+          color: #000000;
+        }
+        .doc-root * { box-sizing: border-box; }
+        .doc-root p { margin: 0; padding: 0; }
+        .doc-root sup, .doc-root sub { font-size: 0.72em; line-height: 0; }
+
+        .vista-alumno { font-size: ${tamanoAlumno}pt; line-height: ${interlineadoAlumno}; }
+        .vista-rubrica { font-size: 8.8pt; line-height: 1.25; }
+
+        .modelo-bloque { ${modelBreak} }
+        .modelo-bloque:first-child { break-before: auto; }
+
+        .encabezado-apertura {
+          display: table;
+          width: 100%;
+          border-bottom: 1pt solid #000000;
+          padding-bottom: 1.8mm;
+          margin-bottom: 2.5mm;
+        }
+        .enc-col-logo { display: table-cell; vertical-align: middle; width: 10%; padding-right: 2mm; }
+        .enc-col-logo img { height: 15mm; width: auto; display: block; }
+        .enc-col-materia { display: table-cell; vertical-align: middle; text-align: center; width: 45%; }
+        .enc-asignatura { font-family: 'Courgette', cursive; font-size: 16pt; font-weight: 700; color: #32544c; line-height: 1.1; }
+        .enc-curso { font-family: Arial, sans-serif; font-size: 10.5pt; font-weight: 700; color: #bf4f14; margin-top: 0.5mm; }
+        .badge-doc { color: #1f5f4a; font-weight: 700; }
+        .enc-col-meta { display: table-cell; vertical-align: middle; text-align: right; width: 45%; }
+        .enc-departamento { font-family: 'Roboto Mono', monospace; font-size: 10pt; font-weight: 700; font-style: italic; text-transform: uppercase; color: #275317; }
+        .enc-profesor { font-family: Arial, sans-serif; font-size: 10pt; color: #000000; margin-top: 0.6mm; }
+        .enc-modelo { font-family: 'Roboto Mono', monospace; font-size: 10pt; font-weight: 700; margin-top: 0.6mm; }
+
+        .titulo-doc { text-align: center; font-weight: 700; font-size: 1.1em; margin: 1.5mm 0 2.5mm 0; }
+        .meta-bar { background: #f4f6f8; border: 0.6pt solid #999; padding: 1.2mm 2.2mm; margin-bottom: 2.5mm; font-size: 0.92em; }
+
+        /* Vista Alumnado */
+        .pregunta-sol { break-inside: avoid; page-break-inside: avoid; margin-bottom: 4mm; padding-bottom: 2.5mm; border-bottom: 0.5pt dashed #bbb; }
+        .preg-head { font-weight: 700; margin-bottom: 1.5mm; color: #163d30; }
+        .preg-pts { font-weight: 400; color: #333; }
+        .sol-intro { margin-bottom: 1.5mm; }
+        .paso-bloque { margin: 1.2mm 0 1.8mm 2.5mm; }
+        .enun-breve { font-style: italic; color: #333; }
+        .resp-final { margin-top: 0.8mm; padding: 1mm 2mm; background: #eef7f4; border-left: 2pt solid #1f5f4a; }
+        .nota-didactica { margin-top: 1.5mm; font-size: 0.9em; color: #222; background: #fafafa; border: 0.6pt solid #ccc; padding: 1.2mm 2mm; }
+        .math-block { text-align: center; margin: 1.5mm 0; }
+
+        table.tabla-solucion { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 1.8mm 0; font-size: 0.94em; line-height: 1.15; }
+        table.tabla-solucion th, table.tabla-solucion td { border: 0.7pt solid #000; padding: 1.2mm 1.5mm; vertical-align: top; word-wrap: break-word; }
+        table.tabla-solucion th { background: #efefef; font-weight: 700; text-align: left; }
+
+        .bloque-claves { break-inside: avoid; border: 0.8pt solid #000; padding: 2mm; margin-top: 3mm; }
+        .claves-grid { display: flex; flex-wrap: wrap; gap: 2mm 4mm; margin-top: 1mm; }
+        .clave-pill { display: inline-block; }
+        .clave-dist { margin-top: 1.5mm; font-size: 0.9em; border-top: 0.5pt solid #999; padding-top: 1mm; }
+
+        /* Vista Rúbrica Docente */
+        .caja-avisos { border: 1.2pt solid #9a3412; background: #fff7ed; padding: 2mm 2.5mm; margin-bottom: 2.5mm; break-inside: avoid; }
+        .avisos-titulo { font-weight: 700; color: #9a3412; margin-bottom: 1mm; }
+
+        table.tabla-rubrica { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        table.tabla-rubrica th, table.tabla-rubrica td { border: 0.7pt solid #000; padding: 1.2mm 1.5mm; vertical-align: top; word-wrap: break-word; overflow-wrap: break-word; }
+        table.tabla-rubrica thead th { background: #e8efec; font-weight: 700; text-align: left; }
+        table.tabla-rubrica tr { break-inside: avoid; page-break-inside: avoid; }
+        table.tabla-rubrica tr.fila-pregunta-cab td { background: #f2f2f2; font-size: 1.03em; }
+        .col-ap { text-align: center; }
+        .pts-tag { font-weight: 700; color: #1f5f4a; }
+        .rub-list { margin: 0; padding-left: 3.5mm; }
+        .rub-list li { margin-bottom: 0.6mm; }
+        .empty-cell { color: #777; }
+      `;
+    }
+
+    async function renderDocument() {
+      if (!currentData) return;
+      btnPrint.disabled = true;
+      previewContainer.innerHTML = "";
+
+      try {
+        const audit = validateAndAuditData(currentData);
+        const duplex = chkDuplex.checked;
+        const rootHtml = currentView === "alumno"
+          ? renderStudentViewHtml(currentData)
+          : renderRubricViewHtml(currentData);
+        const cssText = buildCss(currentData, currentView, duplex);
+
+        showStatus("Maquetando páginas A4...", "ok");
+        const paged = new window.Paged.Previewer();
+        await paged.preview(rootHtml, [{ "solucionario.css": cssText }], previewContainer);
+
+        // Numeración independiente 1 / N por cada modelo (excluyendo caras en blanco)
+        const allPages = Array.from(previewContainer.querySelectorAll(".pagedjs_page"));
+        const groups = [];
+        let currentGroup = [];
+        for (const page of allPages) {
+          if (page.classList.contains("pagedjs_blank_page")) continue;
+          if (page.querySelector(".encabezado-apertura") && currentGroup.length > 0) {
+            groups.push(currentGroup);
+            currentGroup = [];
+          }
+          currentGroup.push(page);
+        }
+        if (currentGroup.length > 0) groups.push(currentGroup);
+
+        for (const group of groups) {
+          const total = group.length;
+          group.forEach((page, idx) => {
+            const box = page.querySelector(".pagedjs_margin-bottom-right .pagedjs_margin-content");
+            if (box) box.textContent = `${idx + 1} / ${total}`;
+          });
+        }
+
+        const viewLabel = currentView === "alumno" ? "Solucionario Alumnado (A4 vertical)" : "Rúbrica Docente (A4 horizontal)";
+        let msg = `${viewLabel}: ${currentData.modelos.length} modelo(s), ${allPages.length} página(s) totales.`;
+        if (audit.totalAvisosDocentes > 0) {
+          msg += `\nAvisos docentes incluidos en el JSON: ${audit.totalAvisosDocentes} (visibles en la Vista Docente).`;
+        }
+        if (audit.warnings.length > 0) {
+          msg += `\nAlertas de validación:\n- ${audit.warnings.join("\n- ")}`;
+          showStatus(msg, "warn");
+        } else {
+          showStatus(msg, "ok");
+        }
+        btnPrint.disabled = false;
+      } catch (err) {
+        showStatus(`Error al procesar el solucionario: ${err?.message || String(err)}`, "error");
+      }
+    }
+
+    async function handleFiles(fileList) {
+      const jsonFiles = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".json"));
+      if (jsonFiles.length === 0) {
+        showStatus("No se ha detectado ningún archivo .json.", "error");
+        return;
+      }
+      jsonFiles.sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+      try {
+        let merged = null;
+        for (const f of jsonFiles) {
+          const parsed = JSON.parse(await f.text());
+          if (!merged) {
+            merged = structuredClone(parsed);
+            merged.modelos = Array.isArray(parsed.modelos) ? [...parsed.modelos] : [];
+            merged.avisos_docentes_globales = Array.isArray(parsed.avisos_docentes_globales)
+              ? [...parsed.avisos_docentes_globales]
+              : [];
+          } else {
+            if (Array.isArray(parsed.modelos)) {
+              merged.modelos.push(...parsed.modelos);
+            }
+            if (Array.isArray(parsed.avisos_docentes_globales)) {
+              for (const av of parsed.avisos_docentes_globales) {
+                const exists = merged.avisos_docentes_globales.some(
+                  (x) => x.categoria === av.categoria && x.detalle === av.detalle
+                );
+                if (!exists) merged.avisos_docentes_globales.push(av);
+              }
+            }
+          }
+        }
+        currentData = merged;
+        if (currentData.doble_cara === false) chkDuplex.checked = false;
+        btnDownloadMerged.disabled = false;
+        await renderDocument();
+      } catch (err) {
+        showStatus(`Error al leer o fusionar JSON: ${err?.message || String(err)}`, "error");
+      }
+    }
+
+    function setMode(mode) {
+      currentView = mode;
+      btnModeAlumno.classList.toggle("active", mode === "alumno");
+      btnModeRubrica.classList.toggle("active", mode === "rubrica");
+      if (currentData) renderDocument();
+    }
+
+    btnModeAlumno.addEventListener("click", () => setMode("alumno"));
+    btnModeRubrica.addEventListener("click", () => setMode("rubrica"));
+    chkDuplex.addEventListener("change", () => { if (currentData) renderDocument(); });
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFiles(e.dataTransfer.files);
+    });
+
+    logoInput.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        customLogoDataUrl = reader.result;
+        if (currentData) renderDocument();
+        else showStatus(`Logotipo cargado: ${f.name}. Arrastra ahora tu solucionario.json.`, "ok");
+      };
+      reader.readAsDataURL(f);
+    });
+
+    btnDownloadMerged.addEventListener("click", () => {
+      if (!currentData) return;
+      const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "solucionario_completo.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnPrint.addEventListener("click", () => window.print());
+
+    btnSample.addEventListener("click", () => {
+      currentData = {
+        schema_version: "1.0",
+        asignatura: "FQ2",
+        titulo_examen: "Unidad 1: Magnitudes y factores de conversión",
+        departamento: "DEPARTAMENTO DE FÍSICA Y QUÍMICA",
+        profesor: "Luis Ángel Marqués Calvo",
+        anio: 2026,
+        marco_referencia: "hibrido_con_aviso",
+        convenciones_calculo: "g = 9,8 m/s²; redondeo a 2 decimales",
+        perfil_solucionario: "completo",
+        doble_cara: true,
+        licencia: "CC BY-NC-SA 4.0",
+        tipografia: { fuente: "Roboto Mono", tamano_pt: 11, interlineado: 1.35 },
+        avisos_docentes_globales: [],
+        modelos: [
+          {
+            id: "A",
+            puntuacion_total: 10.0,
+            regla_optativas: null,
+            resumen_claves_test: null,
+            preguntas: [
+              {
+                numero: "1",
+                puntos: 5.0,
+                tipo: "operaciones",
+                enunciado_resumen: "Factores de conversión y energía cinética",
+                aviso_docente: null,
+                solucion_alumnado: {
+                  pasos: [
+                    {
+                      apartado: "a",
+                      enunciado_breve: "90 km/h a m/s",
+                      desarrollo: "Multiplicamos por dos factores de conversión (1 km = 1000 m y 1 h = 3600 s):\n$$90\\,\\frac{\\text{km}}{\\text{h}} \\cdot \\frac{1000\\,\\text{m}}{1\\,\\text{km}} \\cdot \\frac{1\\,\\text{h}}{3600\\,\\text{s}} = \\frac{90000}{3600}\\,\\frac{\\text{m}}{\\text{s}} = 25\\,\\text{m/s}$$",
+                      respuesta_final: "25 m/s"
+                    },
+                    {
+                      apartado: "b",
+                      enunciado_breve: "E<sub>c</sub> para m = 2 kg y v = 3 m/s",
+                      desarrollo: "Sustituimos en la fórmula de energía cinética:\n$$E_c = \\frac{1}{2} \\cdot m \\cdot v^2 = \\frac{1}{2} \\cdot 2\\,\\text{kg} \\cdot (3\\,\\text{m/s})^2 = 1 \\cdot 9 = 9\\,\\text{J}$$",
+                      respuesta_final: "9 J"
+                    }
+                  ],
+                  nota_didactica: "Comprueba siempre que las unidades que quieres eliminar queden una en el numerador y otra en el denominador."
+                },
+                rubrica_docente: [
+                  {
+                    apartado: "a",
+                    puntos: 2.5,
+                    respuesta_exacta: "25 m/s",
+                    conceptos_minimos_obligatorios: [
+                      "Planteamiento correcto de factores km→m y h→s",
+                      "Resultado numérico 25 con unidad m/s"
+                    ],
+                    variantes_aceptables: [
+                      "Dividir entre 3,6 si justifica que 3600 / 1000 = 3,6"
+                    ],
+                    errores_frecuentes_y_penalizaciones: [
+                      "Omitir unidad final: -0,25 p",
+                      "Invertir uno de los factores de conversión: 0 p"
+                    ]
+                  },
+                  {
+                    apartado: "b",
+                    puntos: 2.5,
+                    respuesta_exacta: "9 J",
+                    conceptos_minimos_obligatorios: [
+                      "Fórmula correcta E_c = 1/2 · m · v²",
+                      "Elevar la velocidad al cuadrado y expresar resultado en julios (J)"
+                    ],
+                    variantes_aceptables: [
+                      "Expresar 0,5 · m · v² o (m · v²) / 2"
+                    ],
+                    errores_frecuentes_y_penalizaciones: [
+                      "Olvidar elevar v al cuadrado (da 3 J): -1,5 p",
+                      "Omitir la unidad J: -0,25 p"
+                    ]
+                  }
+                ]
+              },
+              {
+                numero: "2",
+                puntos: 5.0,
+                tipo: "vf",
+                enunciado_resumen: "Verdadero/Falso sobre unidades SI y densidad",
+                aviso_docente: {
+                  categoria: "ambiguo",
+                  detalle: "En el apartado b), si algún alumno matiza 'a una presión y temperatura determinadas', debe considerarse una ampliación excelente."
+                },
+                solucion_alumnado: {
+                  pasos: [
+                    {
+                      apartado: "a",
+                      enunciado_breve: "La unidad de masa en el SI es el gramo (g)",
+                      desarrollo: "En el Sistema Internacional la unidad básica de masa es el **kilogramo (kg)**, no el gramo.",
+                      respuesta_final: "Falsa"
+                    },
+                    {
+                      apartado: "b",
+                      enunciado_breve: "La densidad es una propiedad característica",
+                      desarrollo: "No depende de la cantidad de muestra y permite identificar sustancias puras.",
+                      respuesta_final: "Verdadera"
+                    }
+                  ]
+                },
+                rubrica_docente: [
+                  {
+                    apartado: "a",
+                    puntos: 2.5,
+                    respuesta_exacta: "Falsa (la unidad SI de masa es el kilogramo, kg)",
+                    conceptos_minimos_obligatorios: [
+                      "Marcar Falsa",
+                      "Indicar kilogramo (kg) como unidad correcta"
+                    ],
+                    variantes_aceptables: [
+                      "Escribir 'kg' sin la palabra completa si el enunciado ya menciona masa"
+                    ],
+                    errores_frecuentes_y_penalizaciones: [
+                      "Responder solo 'Falsa' o 'no es el gramo' sin indicar kg: máximo 0,5 p"
+                    ]
+                  },
+                  {
+                    apartado: "b",
+                    puntos: 2.5,
+                    respuesta_exacta: "Verdadera",
+                    conceptos_minimos_obligatorios: [
+                      "Marcar Verdadera sin alterar el sentido"
+                    ],
+                    variantes_aceptables: [],
+                    errores_frecuentes_y_penalizaciones: [
+                      "Marcar Falsa confundiendo propiedad característica con general: 0 p"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: "B",
+            puntuacion_total: 10.0,
+            regla_optativas: null,
+            resumen_claves_test: null,
+            preguntas: [
+              {
+                numero: "1",
+                puntos: 10.0,
+                tipo: "problema",
+                enunciado_resumen: "Cálculo de densidad de un bloque metálico en g/cm³ y kg/m³",
+                aviso_docente: null,
+                solucion_alumnado: {
+                  pasos: [
+                    {
+                      apartado: "General",
+                      enunciado_breve: "m = 540 g, V = 200 cm³",
+                      desarrollo: "**Datos:** m = 540 g; V = 200 cm³.\n**Fórmula:** $\\rho = \\frac{m}{V}$\n**Cálculo en g/cm³:** $\\rho = \\frac{540\\,\\text{g}}{200\\,\\text{cm}^3} = 2,7\\,\\text{g/cm}^3$\n**Conversión a kg/m³:** $2,7\\,\\frac{\\text{g}}{\\text{cm}^3} \\cdot \\frac{1\\,\\text{kg}}{1000\\,\\text{g}} \\cdot \\frac{10^6\\,\\text{cm}^3}{1\\,\\text{m}^3} = 2700\\,\\text{kg/m}^3$",
+                      respuesta_final: "2,7 g/cm³ (equivalente a 2700 kg/m³)"
+                    }
+                  ],
+                  nota_didactica: "Recuerda que $1\\,\\text{m}^3 = 10^6\\,\\text{cm}^3$, por eso multiplicar por 1000 pasa directamente de g/cm³ a kg/m³."
+                },
+                rubrica_docente: [
+                  {
+                    apartado: "Cálculo g/cm³",
+                    puntos: 5.0,
+                    respuesta_exacta: "2,7 g/cm³",
+                    conceptos_minimos_obligatorios: [
+                      "Fórmula ρ = m / V",
+                      "Sustitución 540 / 200 y resultado 2,7 g/cm³"
+                    ],
+                    variantes_aceptables: ["2,70 g/cm³"],
+                    errores_frecuentes_y_penalizaciones: [
+                      "Invertir la fórmula (V/m): 0 p",
+                      "Omitir unidades: -0,5 p"
+                    ]
+                  },
+                  {
+                    apartado: "Conversión kg/m³",
+                    puntos: 5.0,
+                    respuesta_exacta: "2700 kg/m³",
+                    conceptos_minimos_obligatorios: [
+                      "Uso correcto de equivalencia 1 m³ = 10⁶ cm³ y 1 kg = 1000 g (o conversión previa de m y V)",
+                      "Resultado 2700 kg/m³"
+                    ],
+                    variantes_aceptables: [
+                      "Pasar primero m = 0,54 kg y V = 0,0002 m³ y dividir"
+                    ],
+                    errores_frecuentes_y_penalizaciones: [
+                      "Usar 1 m³ = 100 cm³ (olvidar elevar al cubo): -3,0 p",
+                      "Omitir unidades: -0,5 p"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      };
+      btnDownloadMerged.disabled = false;
+      renderDocument();
+    });
+  </script>
+</body>
+</html>

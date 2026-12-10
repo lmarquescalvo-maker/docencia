@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Herramientas Docentes — BG1 y FQ2</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --border: #d0d7de;
+      --primary: #1f5f4a;
+      --primary-hover: #174938;
+      --text: #1f2328;
+      --muted: #57606a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    main {
+      max-width: 900px;
+      width: 100%;
+      margin: 48px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.75rem;
+      color: var(--primary);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e8f3ee;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.2rem;
+    }
+
+    .card p {
+      margin: 0 0 18px 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .card ul {
+      margin: 0 0 20px 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .btn {
+      display: inline-block;
+      text-align: center;
+      padding: 10px 16px;
+      border-radius: 7px;
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Herramientas Docentes (BG1 / FQ2)</h1>
+      <p>
+        Compiladores estáticos 100 % en navegador para Biología y Geología (1.º ESO) y Física y Química (2.º ESO). Ningún archivo se envía a servidores externos.
+      </p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <span class="badge">Exámenes A4 Dúplex</span>
+          <h2>Compilador de Exámenes</h2>
+          <p>Convierte archivos <code>examen.json</code> en exámenes impresos listos para el aula.</p>
+          <ul>
+            <li>17 tipos estructurales y fórmulas LaTeX (KaTeX).</li>
+            <li>Tipografía accesible (Roboto Mono 14 pt) y logotipo personalizable.</li>
+            <li>Paginación 1/N independiente por modelo y hoja trasera en blanco dúplex.</li>
+          </ul>
+        </div>
+        <a class="btn" href="creador.html">Abrir Compilador de Exámenes</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="badge">Soluciones y Evaluación</span>
+          <h2>Compilador de Solucionarios y Rúbricas</h2>
+          <p>Convierte uno o varios <code>solucionario.json</code> en PDFs separados para alumnado y profesorado.</p>
+          <ul>
+            <li>Vista Alumnado: resolución detallada paso a paso por modelo (A4 vertical).</li>
+            <li>Vista Docente: rúbrica cerrada en tabla (A4 horizontal) + avisos de auditoría.</li>
+            <li>Validador automático de sumatorios y fusión de lotes multimodelo.</li>
+          </ul>
+        </div>
+        <a class="btn" href="solucionario.html">Abrir Compilador de Solucionarios</a>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    Ejecución local en navegador (recomendado: Chrome o Edge) · CC BY-NC-SA 4.0
+  </footer>
+</body>
+</html>
