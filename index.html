@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Compilador de Exámenes BG1 / FQ2 (Dúplex A4)</title>
+
+  <!-- Google Fonts: Roboto Mono (accesible dislexia) y Courgette -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Roboto+Mono:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX para fórmulas LaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- Paged.js (modo manual: no auto-ejecutar al cargar) -->
+  <script>
+    window.PagedConfig = { auto: false };
+  </script>
+  <script src="https://unpkg.com/pagedjs@0.4.3/dist/paged.polyfill.js"></script>
+
+  <style id="ui-styles">
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --border: #d0d7de;
+      --primary: #1f5f4a;
+      --primary-hover: #174938;
+      --text: #1f2328;
+      --muted: #57606a;
+      --err-bg: #ffebe9;
+      --err-text: #cf222e;
+      --ok-bg: #dafbe1;
+      --ok-text: #116329;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #app-ui {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 20px 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    #app-ui h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    #app-ui p.subtitle {
+      margin: 0 0 16px 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .dropzone {
+      border: 2px dashed #8c959f;
+      border-radius: 8px;
+      padding: 22px;
+      text-align: center;
+      background: #fafbfc;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eef7f4;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    button {
+      padding: 9px 15px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    label.file-btn {
+      display: inline-block;
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f6f8fa;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    #status {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    #status.error {
+      display: block;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid #ff8182;
+    }
+
+    #status.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #4ac26b;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    #preview-container {
+      margin: 20px auto 40px auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Vista previa de páginas A4 generadas por Paged.js */
+    .pagedjs_pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pagedjs_page {
+      background: #ffffff;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.16);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      #app-ui {
+        display: none !important;
+      }
+      #preview-container {
+        margin: 0 !important;
+        display: block !important;
+      }
+      .pagedjs_pages {
+        display: block !important;
+        gap: 0 !important;
+      }
+      .pagedjs_page {
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-ui">
+    <h1>Compilador de Exámenes BG1 / FQ2 (Dúplex A4)</h1>
+    <p class="subtitle">
+      100 % local en tu navegador: tus exámenes no se suben a ningún servidor. Soporta los 17 tipos de pregunta del contrato JSON, fórmulas LaTeX y página trasera en blanco para impresión a doble cara.
+    </p>
+
+    <div id="dropzone" class="dropzone">
+      <strong>Arrastra aquí tu <code>examen.json</code></strong> (y, si lleva gráficas o imágenes, arrastra también los archivos PNG/JPG junto con el JSON)<br />
+      <span style="font-size: 0.85rem; color: #57606a;">o haz clic para seleccionar archivos</span>
+      <input id="file-input" type="file" multiple accept=".json,image/*" />
+    </div>
+
+    <div class="controls-row">
+      <label class="file-btn">
+        Subir logotipo del centro (opcional)
+        <input id="logo-input" type="file" accept="image/*" />
+      </label>
+      <button id="btn-sample" type="button">Cargar ejemplo de prueba</button>
+      <button id="btn-print" type="button" class="primary" disabled>Imprimir / Guardar PDF</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="hint">
+      <strong>Nota al guardar en PDF (Chrome / Edge):</strong> en el diálogo de impresión selecciona <em>Destino: Guardar como PDF</em>, <em>Márgenes: Ninguno</em>, activa <em>Gráficos de fondo</em> y <strong>desmarca</strong> <em>Encabezados y pies de página</em>.
+    </div>
+  </div>
+
+  <div id="preview-container"></div>
+
+  <script>
+    const ASIGNATURAS_META = {
+      BG1: {
+        nombre: "Biología y Geología",
+        curso: "1º ESO",
+        departamento: "DEPARTAMENTO DE BIOLOGÍA Y GEOLOGÍA",
+      },
+      FQ2: {
+        nombre: "Física y Química",
+        curso: "2º ESO",
+        departamento: "DEPARTAMENTO DE FÍSICA Y QUÍMICA",
+      },
+    };
+
+    const VALID_QUESTION_TYPES = new Set([
+      "relacionar", "huecos", "vf", "desarrollo", "tabla",
+      "secuenciacion", "intruso", "errores_texto", "comparacion",
+      "glosario", "comentario", "operaciones", "problema",
+      "clasificacion", "apartados", "grafica", "imagen"
+    ]);
+
+    const REQUIRED_BY_TYPE = {
+      relacionar: ["columna_izquierda", "columna_derecha"],
+      huecos: ["texto"],
+      vf: ["afirmaciones"],
+      desarrollo: [],
+      tabla: ["filas"],
+      secuenciacion: ["elementos"],
+      intruso: ["series"],
+      errores_texto: ["texto"],
+      comparacion: ["concepto_a", "concepto_b"],
+      glosario: ["items"],
+      comentario: ["texto_lectura", "apartados"],
+      operaciones: ["apartados"],
+      problema: ["problemas"],
+      clasificacion: ["items"],
+      apartados: ["apartados"],
+      grafica: ["ruta_imagen"],
+      imagen: ["ruta_imagen"],
+    };
+
+    let currentJsonData = null;
+    let customLogoDataUrl = null;
+    const uploadedImages = new Map(); // filename -> objectURL
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+    const logoInput = document.getElementById("logo-input");
+    const btnSample = document.getElementById("btn-sample");
+    const btnPrint = document.getElementById("btn-print");
+    const statusBox = document.getElementById("status");
+    const previewContainer = document.getElementById("preview-container");
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = isError ? "error" : "ok";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderLatex(formula, displayMode) {
+      try {
+        return katex.renderToString(formula.trim(), {
+          displayMode,
+          throwOnError: false,
+          strict: false,
+        });
+      } catch (e) {
+        return escapeHtml(formula);
+      }
+    }
+
+    function formatRichText(text) {
+      if (!text) return "";
+      let work = String(text);
+      const mathTokens = [];
+
+      work = work.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+        const token = `@@MATHBLOCK${mathTokens.length}@@`;
+        mathTokens.push([token, `<div class="math-block">${renderLatex(expr, true)}</div>`]);
+        return token;
+      });
+
+      work = work.replace(/(?<!\\)\$([\s\S]+?)(?<!\\)\$/g, (_, expr) => {
+        const token = `@@MATHINLINE${mathTokens.length}@@`;
+        mathTokens.push([token, renderLatex(expr, false)]);
+        return token;
+      });
+
+      work = work.replace(/\\\$/g, "$");
+
+      const tagTokens = [];
+      work = work.replace(/<(\/?(?:sup|sub|br)\s*\/?)>/gi, (_, inner) => {
+        const token = `@@TAG${tagTokens.length}@@`;
+        tagTokens.push([token, `<${inner.toLowerCase()}>`]);
+        return token;
+      });
+
+      work = escapeHtml(work);
+
+      for (const [token, rawTag] of tagTokens) {
+        work = work.replace(token, rawTag);
+      }
+
+      work = work.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      work = work.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>");
+      work = work.replace(/\n/g, "<br>");
+
+      for (const [token, mathHtml] of mathTokens) {
+        work = work.replace(token, mathHtml);
+      }
+      return work;
+    }
+
+    function validateQuestion(pregunta, modeloId) {
+      for (const req of ["numero", "puntos", "tipo", "enunciado"]) {
+        if (!(req in pregunta)) {
+          throw new Error(`Modelo ${modeloId}: falta la clave obligatoria '${req}' en una pregunta.`);
+        }
+      }
+      const { numero, tipo } = pregunta;
+      const ctx = `Modelo ${modeloId}, Pregunta ${numero} (tipo='${tipo}')`;
+      if (!VALID_QUESTION_TYPES.has(tipo)) {
+        throw new Error(`${ctx}: tipo no reconocido.`);
+      }
+      for (const field of REQUIRED_BY_TYPE[tipo]) {
+        const val = pregunta[field];
+        if (val === undefined || val === null || ((Array.isArray(val) || typeof val === "string") && val.length === 0)) {
+          throw new Error(`${ctx}: falta o está vacío el campo obligatorio '${field}'.`);
+        }
+      }
+    }
+
+    function renderLabeledLine(label) {
+      return `<div class="linea-etiquetada"><span class="etiqueta">${escapeHtml(label)}</span><span class="trazo"></span></div>`;
+    }
+
+    function renderTableHtml(cabeceras, filas, alturaFilaMm = null) {
+      let thead = "";
+      if (cabeceras && cabeceras.length) {
+        const ths = cabeceras.map((c) => `<th>${formatRichText(c)}</th>`).join("");
+        thead = `<thead><tr>${ths}</tr></thead>`;
+      }
+      const rowStyle = alturaFilaMm ? ` style="height: ${alturaFilaMm}mm;"` : "";
+      const bodyRows = filas
+        .map((fila) => {
+          const tds = fila.map((celda) => `<td${rowStyle}>${formatRichText(celda)}</td>`).join("");
+          return `<tr>${tds}</tr>`;
+        })
+        .join("");
+      return `<table class="tabla-contenido">${thead}<tbody>${bodyRows}</tbody></table>`;
+    }
+
+    function resolveImageSrc(rutaImagen) {
+      const fileName = String(rutaImagen).split(/[\\/]/).pop();
+      if (uploadedImages.has(fileName)) return uploadedImages.get(fileName);
+      if (uploadedImages.has(rutaImagen)) return uploadedImages.get(rutaImagen);
+      return rutaImagen;
+    }
+
+    function renderQuestionHtml(pregunta) {
+      const num = pregunta.numero;
+      const puntos = String(pregunta.puntos).replace(".", ",");
+      const enunciado = formatRichText(pregunta.enunciado);
+      const tipo = pregunta.tipo;
+
+      const parts = [
+        `<section class="pregunta">`,
+        `<p class="enunciado"><span class="num-pregunta">${escapeHtml(num)}.</span> ${enunciado} (${puntos} puntos)</p>`,
+      ];
+
+      if (tipo === "relacionar") {
+        const izq = pregunta.columna_izquierda;
+        const der = pregunta.columna_derecha;
+        const n = Math.max(izq.length, der.length);
+        let rows = "";
+        for (let i = 0; i < n; i++) {
+          const l = i < izq.length ? formatRichText(izq[i]) : "";
+          const r = i < der.length ? formatRichText(der[i]) : "";
+          rows += `<tr><td class="col-izq">${l}</td><td class="col-der">(__) ${r}</td></tr>`;
+        }
+        parts.push(`<table class="tabla-relacionar">${rows}</table>`);
+      } else if (tipo === "huecos") {
+        const banco = pregunta.banco_palabras || [];
+        if (banco.length) {
+          parts.push(`<div class="banco-palabras">[ ${banco.map(formatRichText).join(" - ")} ]</div>`);
+        }
+        parts.push(`<p>${formatRichText(pregunta.texto)}</p>`);
+      } else if (tipo === "vf") {
+        for (const item of pregunta.afirmaciones) {
+          parts.push(
+            `<div class="item-bloque"><p>${escapeHtml(item.letra || "")}) [___] ${formatRichText(item.texto || "")}</p>${renderLabeledLine("Corrección:")}</div>`
+          );
+        }
+      } else if (tipo === "tabla") {
+        parts.push(renderTableHtml(pregunta.cabeceras || [], pregunta.filas, pregunta.altura_fila_mm ?? null));
+        for (let i = 0; i < Number(pregunta.lineas_respuesta || 0); i++) {
+          parts.push(`<div class="linea-respuesta"></div>`);
+        }
+      } else if (tipo === "secuenciacion") {
+        const formato = pregunta.formato || "casillas";
+        if (formato === "linea") {
+          parts.push(`<div class="banco-palabras">${pregunta.elementos.map(formatRichText).join("  /  ")}</div>`);
+          parts.push(renderLabeledLine("Orden correcto:"));
+          for (let i = 0; i < Number(pregunta.lineas_extra || 0); i++) {
+            parts.push(`<div class="linea-respuesta"></div>`);
+          }
+        } else {
+          for (const el of pregunta.elementos) {
+            parts.push(`<div class="item-bloque">[___] ${formatRichText(el)}</div>`);
+          }
+        }
+      } else if (tipo === "intruso") {
+        const nJust = Number(pregunta.lineas_justificacion ?? 1);
+        for (const serie of pregunta.series) {
+          const terminos = (serie.terminos || []).map(formatRichText).join("  -  ");
+          parts.push(`<div class="item-bloque"><p>${escapeHtml(serie.letra || "")}) ${terminos}</p>`);
+          if (nJust >= 1) {
+            parts.push(renderLabeledLine("Justificación:"));
+            for (let i = 0; i < nJust - 1; i++) parts.push(`<div class="linea-respuesta"></div>`);
+          }
+          parts.push(`</div>`);
+        }
+      } else if (tipo === "errores_texto") {
+        parts.push(`<div class="texto-lectura">${formatRichText(pregunta.texto)}</div>`);
+        const nCorr = Number(pregunta.lineas_correccion ?? pregunta.num_errores ?? 4);
+        for (let i = 1; i <= nCorr; i++) {
+          parts.push(renderLabeledLine(`Error ${i} y corrección:`));
+        }
+      } else if (tipo === "comparacion") {
+        const cA = formatRichText(pregunta.concepto_a);
+        const cB = formatRichText(pregunta.concepto_b);
+        const nSem = Number(pregunta.num_semejanzas ?? 2);
+        const nDif = Number(pregunta.num_diferencias ?? 2);
+        parts.push(`<div class="subbloque-comparacion"><p><strong>Semejanzas entre ${cA} y ${cB}:</strong></p>`);
+        for (let i = 1; i <= nSem; i++) parts.push(renderLabeledLine(`${i}.`));
+        parts.push(`</div><div class="subbloque-comparacion"><p><strong>Diferencias entre ${cA} y ${cB}:</strong></p>`);
+        for (let i = 1; i <= nDif; i++) parts.push(renderLabeledLine(`${i}.`));
+        parts.push(`</div>`);
+      } else if (tipo === "glosario") {
+        for (const item of pregunta.items) {
+          parts.push(
+            `<div class="item-bloque"><p>${escapeHtml(item.letra || "")}) ${formatRichText(item.definicion || "")}</p>${renderLabeledLine("Término:")}</div>`
+          );
+        }
+      } else if (tipo === "operaciones") {
+        const espacioMm = Number(pregunta.espacio_apartado_mm ?? 9);
+        for (const ap of pregunta.apartados) {
+          parts.push(
+            `<div class="apartado" style="margin-bottom: ${espacioMm}mm;">${escapeHtml(ap.letra || "")}) ${formatRichText(ap.texto || "")}</div>`
+          );
+        }
+      } else if (tipo === "problema") {
+        for (const prob of pregunta.problemas) {
+          const letra = String(prob.letra || "").trim();
+          const prefijo = letra ? `<strong>${escapeHtml(letra)})</strong> ` : "";
+          const guia = prob.mostrar_guia_pasos !== false;
+          const espacioCalc = Number(prob.espacio_calculo_mm ?? 18);
+          parts.push(`<div class="item-bloque"><p>${prefijo}${formatRichText(prob.enunciado || "")}</p>`);
+          if (guia) {
+            parts.push(
+              `<div class="caja-problema">` +
+                renderLabeledLine("Datos:") +
+                renderLabeledLine("Fórmula / Procedimiento:") +
+                `<div class="paso-problema">Cálculo:</div>` +
+                `<div style="height: ${espacioCalc}mm;"></div>` +
+                renderLabeledLine("Resultado (con unidades):") +
+                `</div>`
+            );
+          } else {
+            for (let i = 0; i < Number(prob.lineas_respuesta ?? 5); i++) {
+              parts.push(`<div class="linea-respuesta"></div>`);
+            }
+          }
+          parts.push(`</div>`);
+        }
+      } else if (tipo === "clasificacion") {
+        const cats = pregunta.categorias || [];
+        if (cats.length) {
+          parts.push(`<div class="banco-palabras">[ ${cats.map(formatRichText).join("  |  ")} ]</div>`);
+        }
+        const nJust = Number(pregunta.lineas_justificacion ?? 1);
+        for (const item of pregunta.items) {
+          parts.push(
+            `<div class="item-bloque"><p>${escapeHtml(item.letra || "")}) ${formatRichText(item.texto || "")}</p>` +
+              renderLabeledLine("Clasificación:")
+          );
+          if (nJust >= 1) {
+            parts.push(renderLabeledLine("Justificación:"));
+            for (let i = 0; i < nJust - 1; i++) parts.push(`<div class="linea-respuesta"></div>`);
+          }
+          parts.push(`</div>`);
+        }
+      } else if (tipo === "comentario") {
+        const estilo = pregunta.estilo_lectura === "bulo" ? "texto-bulo" : "texto-lectura";
+        parts.push(`<div class="${estilo}">${formatRichText(pregunta.texto_lectura)}</div>`);
+        if (pregunta.tabla_apoyo) {
+          parts.push(renderTableHtml(pregunta.tabla_apoyo.cabeceras || [], pregunta.tabla_apoyo.filas || []));
+        }
+        for (const ap of pregunta.apartados) {
+          const nLines = Number(ap.lineas_respuesta ?? 2);
+          parts.push(`<div class="apartado"><p>${escapeHtml(ap.letra || "")}) ${formatRichText(ap.texto || "")}</p>`);
+          for (let i = 0; i < nLines; i++) parts.push(`<div class="linea-respuesta"></div>`);
+          parts.push(`</div>`);
+        }
+      } else if (tipo === "apartados") {
+        for (const ap of pregunta.apartados) {
+          const nLines = Number(ap.lineas_respuesta ?? 2);
+          parts.push(`<div class="apartado"><p>${escapeHtml(ap.letra || "")}) ${formatRichText(ap.texto || "")}</p>`);
+          for (let i = 0; i < nLines; i++) parts.push(`<div class="linea-respuesta"></div>`);
+          parts.push(`</div>`);
+        }
+      } else if (tipo === "imagen" || tipo === "grafica") {
+        const src = resolveImageSrc(pregunta.ruta_imagen);
+        const pie = pregunta.pie_figura ? `<div class="pie-figura">${formatRichText(pregunta.pie_figura)}</div>` : "";
+        parts.push(`<div class="bloque-figura"><img src="${escapeHtml(src)}" alt="Figura pregunta ${escapeHtml(num)}" />${pie}</div>`);
+        for (const ap of pregunta.apartados || []) {
+          const nLines = Number(ap.lineas_respuesta ?? 1);
+          parts.push(`<div class="apartado"><p>${escapeHtml(ap.letra || "")}) ${formatRichText(ap.texto || "")}</p>`);
+          for (let i = 0; i < nLines; i++) parts.push(`<div class="linea-respuesta"></div>`);
+          parts.push(`</div>`);
+        }
+        for (let i = 0; i < Number(pregunta.lineas_respuesta || 0); i++) {
+          parts.push(`<div class="linea-respuesta"></div>`);
+        }
+      } else if (tipo === "desarrollo") {
+        if (pregunta.cuerpo) {
+          parts.push(`<p>${formatRichText(pregunta.cuerpo)}</p>`);
+        }
+        for (let i = 0; i < Number(pregunta.lineas_respuesta ?? 5); i++) {
+          parts.push(`<div class="linea-respuesta"></div>`);
+        }
+      }
+
+      parts.push(`</section>`);
+      return parts.join("\n");
+    }
+
+    function buildExamCss(config) {
+      const tip = config.tipografia || {};
+      const fuenteCuerpo = tip.fuente || "Roboto Mono";
+      const tamanoPt = Number(tip.tamano_pt ?? 14);
+      const interlineado = Number(tip.interlineado ?? 1.5);
+
+      const mar = config.margenes_mm || {};
+      const mTop = Number(mar.superior ?? 8);
+      const mBottom = Number(mar.inferior ?? 8);
+      const mInner = Number(mar.izquierdo ?? 10);
+      const mOuter = Number(mar.derecho ?? 8);
+      const reflejar = mar.reflejar_doble_cara !== false;
+      const dobleCara = config.doble_cara !== false;
+
+      const licencia = String(config.licencia || "CC BY-NC-SA 4.0").replace(/"/g, '\\"');
+      const pageBottomMm = mBottom + 7;
+
+      const duplexMargins = reflejar
+        ? `@page :right { margin-left: ${mInner}mm; margin-right: ${mOuter}mm; }
+           @page :left  { margin-left: ${mOuter}mm; margin-right: ${mInner}mm; }`
+        : `@page { margin-left: ${mInner}mm; margin-right: ${mOuter}mm; }`;
+
+      const modelBreak = dobleCara ? "break-before: right;" : "break-before: page;";
+
+      return `
+        @page {
+          size: A4;
+          margin-top: ${mTop}mm;
+          margin-bottom: ${pageBottomMm}mm;
+          @bottom-left {
+            content: "${licencia}";
+            font-family: 'Roboto Mono', monospace;
+            font-size: 9pt;
+            color: #000000;
+            border-top: 1pt solid #000000;
+            vertical-align: top;
+            padding-top: 1.5mm;
+            margin-bottom: ${mBottom}mm;
+          }
+          @bottom-center {
+            content: "";
+            border-top: 1pt solid #000000;
+            margin-bottom: ${mBottom}mm;
+          }
+          @bottom-right {
+            content: " ";
+            font-family: 'Roboto Mono', monospace;
+            font-size: 9pt;
+            color: #000000;
+            border-top: 1pt solid #000000;
+            vertical-align: top;
+            padding-top: 1.5mm;
+            margin-bottom: ${mBottom}mm;
+          }
+        }
+        @page :blank {
+          @bottom-left { content: none; border-top: none; }
+          @bottom-center { content: none; border-top: none; }
+          @bottom-right { content: none; border-top: none; }
+        }
+        ${duplexMargins}
+
+        .exam-root {
+          font-family: '${fuenteCuerpo}', 'Roboto Mono', monospace;
+          font-size: ${tamanoPt}pt;
+          font-weight: 400;
+          line-height: ${interlineado};
+          color: #000000;
+        }
+        .exam-root * { box-sizing: border-box; }
+        .exam-root p { margin: 0; padding: 0; }
+        .exam-root sup, .exam-root sub { font-size: 0.72em; line-height: 0; }
+
+        .modelo-bloque {
+          ${modelBreak}
+        }
+        .modelo-bloque:first-child {
+          break-before: auto;
+        }
+
+        .encabezado-apertura {
+          display: table;
+          width: 100%;
+          border-bottom: 1pt solid #000000;
+          padding-bottom: 2mm;
+          margin-bottom: 3mm;
+        }
+        .enc-col-logo { display: table-cell; vertical-align: middle; width: 12%; padding-right: 2mm; }
+        .enc-col-logo img { height: 17mm; width: auto; display: block; }
+        .enc-col-materia { display: table-cell; vertical-align: middle; text-align: center; width: 42%; }
+        .enc-asignatura { font-family: 'Courgette', cursive; font-size: 18pt; font-weight: 700; color: #32544c; line-height: 1.15; }
+        .enc-curso { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; color: #bf4f14; line-height: 1.2; margin-top: 0.5mm; }
+        .enc-col-meta { display: table-cell; vertical-align: middle; text-align: right; width: 46%; }
+        .enc-departamento { font-family: 'Roboto Mono', monospace; font-size: 12pt; font-weight: 700; font-style: italic; text-transform: uppercase; color: #275317; line-height: 1.2; }
+        .enc-profesor { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 400; color: #000000; line-height: 1.25; margin-top: 1mm; }
+
+        table.tabla-alumno { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 3mm; line-height: 1.2; }
+        table.tabla-alumno td { border: 1pt solid #000000; padding: 1.5mm 2mm; vertical-align: middle; }
+        table.tabla-alumno td.celda-modelo { text-align: center; font-weight: 700; }
+
+        .titulo-examen { text-align: center; font-weight: 700; margin: 2mm 0 4mm 0; }
+        .pregunta { break-inside: avoid; page-break-inside: avoid; margin-bottom: ${interlineado}em; }
+        .num-pregunta { font-weight: 700; }
+        .math-block { text-align: center; margin: 2mm 0; }
+
+        table.tabla-contenido { width: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.0; margin-top: 2mm; }
+        table.tabla-contenido th, table.tabla-contenido td { border: 0.8pt solid #000000; padding: 1.2mm 1.5mm; vertical-align: middle; word-wrap: break-word; overflow-wrap: break-word; }
+        table.tabla-contenido th { font-weight: 700; text-align: left; background-color: #f2f2f2; }
+
+        table.tabla-relacionar { width: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.0; margin-top: 2mm; }
+        table.tabla-relacionar td { border: none; padding: 1.4mm 1mm; vertical-align: top; word-wrap: break-word; overflow-wrap: break-word; }
+        table.tabla-relacionar td.col-izq { width: 34%; padding-right: 3mm; }
+        table.tabla-relacionar td.col-der { width: 66%; }
+
+        .banco-palabras { border: 0.9pt solid #000000; padding: 1.5mm 2.5mm; text-align: center; margin: 2mm 0; line-height: 1.2; }
+        .item-bloque { margin-top: 1.5mm; }
+        .linea-etiquetada { display: table; width: 100%; margin-top: 0.5mm; }
+        .linea-etiquetada .etiqueta { display: table-cell; white-space: nowrap; width: 1%; padding-right: 2mm; }
+        .linea-etiquetada .trazo { display: table-cell; border-bottom: 0.8pt solid #000000; width: 99%; }
+        .linea-respuesta { border-bottom: 0.8pt solid #000000; height: 8.5mm; width: 100%; }
+        .apartado { margin-top: 1.5mm; padding-left: 3mm; }
+        .texto-lectura { border-left: 2pt solid #000000; padding: 1.5mm 2.5mm; margin: 2mm 0; background-color: #fafafa; }
+        .texto-bulo { border: 1pt dashed #000000; padding: 2mm 2.5mm; margin: 2mm 0; background-color: #fafafa; }
+        .caja-problema { border: 0.8pt solid #000000; padding: 2mm 2.5mm; margin-top: 2mm; }
+        .paso-problema { font-weight: 700; margin-top: 1.5mm; }
+        .subbloque-comparacion { margin-top: 2mm; }
+        .bloque-figura { text-align: center; margin: 2.5mm 0; }
+        .bloque-figura img { max-width: 100%; max-height: 68mm; width: auto; height: auto; display: inline-block; }
+        .pie-figura { font-size: 10pt; font-style: italic; margin-top: 1mm; }
+      `;
+    }
+
+    async function renderExam(data) {
+      btnPrint.disabled = true;
+      previewContainer.innerHTML = "";
+
+      const codigoAsig = String(data.asignatura || "BG1").toUpperCase();
+      if (!ASIGNATURAS_META[codigoAsig]) {
+        throw new Error(`Asignatura no válida: '${codigoAsig}'. Usa 'BG1' o 'FQ2'.`);
+      }
+      const meta = ASIGNATURAS_META[codigoAsig];
+      const departamento = escapeHtml(data.departamento || meta.departamento);
+      const profesor = escapeHtml(data.profesor || "Luis Ángel Marqués Calvo");
+      const anio = escapeHtml(data.anio || new Date().getFullYear());
+      const titulo = formatRichText(data.titulo_examen || "Examen");
+
+      const modelos = data.modelos || [];
+      if (!modelos.length) throw new Error("El JSON no contiene ningún modelo en 'modelos'.");
+
+      const DEFAULT_LOGO_DATA_URL = "data:image/png;base64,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";
+      const logoHtml = customLogoDataUrl
+        ? `<img src="${customLogoDataUrl}" alt="Logo" />`
+        : `<img src="${DEFAULT_LOGO_DATA_URL}" alt="Logo IES" />`;
+
+      const modelosHtml = modelos.map((modelo) => {
+        const modeloId = escapeHtml(modelo.id || "A");
+        const preguntas = modelo.preguntas || [];
+        if (!preguntas.length) throw new Error(`El Modelo ${modeloId} no contiene preguntas.`);
+        for (const p of preguntas) validateQuestion(p, modeloId);
+
+        const suma = Math.round(preguntas.reduce((acc, p) => acc + Number(p.puntos), 0) * 10000) / 10000;
+        if (Math.abs(suma - 10.0) > 1e-3) {
+          throw new Error(`El Modelo ${modeloId} suma ${suma} puntos (debe sumar exactamente 10,0).`);
+        }
+
+        const preguntasHtml = preguntas.map(renderQuestionHtml).join("\n");
+        return `
+          <article class="modelo-bloque">
+            <header class="encabezado-apertura">
+              <div class="enc-col-logo">${logoHtml}</div>
+              <div class="enc-col-materia">
+                <div class="enc-asignatura">${meta.nombre}</div>
+                <div class="enc-curso">${meta.curso}</div>
+              </div>
+              <div class="enc-col-meta">
+                <div class="enc-departamento">${departamento}</div>
+                <div class="enc-profesor">${profesor} ${anio}</div>
+              </div>
+            </header>
+            <table class="tabla-alumno">
+              <colgroup>
+                <col style="width: 48%;" />
+                <col style="width: 28%;" />
+                <col style="width: 24%;" />
+              </colgroup>
+              <tr>
+                <td>Nombre:</td>
+                <td>Fecha:</td>
+                <td class="celda-modelo">MODELO ${modeloId}</td>
+              </tr>
+              <tr>
+                <td>Apellidos:</td>
+                <td>Grupo:</td>
+                <td>N Exmn:</td>
+              </tr>
+            </table>
+            <div class="titulo-examen">${titulo}</div>
+            <main>${preguntasHtml}</main>
+          </article>
+        `;
+      }).join("\n");
+
+      const rootHtml = `<div class="exam-root">${modelosHtml}</div>`;
+      const cssText = buildExamCss(data);
+
+      showStatus("Maquetando páginas A4 dúplex...", false);
+      const paged = new window.Paged.Previewer();
+      const flow = await paged.preview(rootHtml, [{ "exam.css": cssText }], previewContainer);
+
+      // Reinicio de numeracion 1 / N independiente por cada modelo (excluye caras en blanco)
+      const allPages = Array.from(previewContainer.querySelectorAll(".pagedjs_page"));
+      const groups = [];
+      let currentGroup = [];
+      for (const page of allPages) {
+        if (page.classList.contains("pagedjs_blank_page")) continue;
+        if (page.querySelector(".encabezado-apertura") && currentGroup.length > 0) {
+          groups.push(currentGroup);
+          currentGroup = [];
+        }
+        currentGroup.push(page);
+      }
+      if (currentGroup.length > 0) groups.push(currentGroup);
+
+      for (const group of groups) {
+        const total = group.length;
+        group.forEach((page, idx) => {
+          const box = page.querySelector(".pagedjs_margin-bottom-right .pagedjs_margin-content");
+          if (box) box.textContent = `${idx + 1} / ${total}`;
+        });
+      }
+      showStatus(
+        `Examen maquetado correctamente: ${modelos.length} modelo(s), ${flow.total} página(s) totales en A4` +
+        (data.doble_cara !== false ? " (con inserción automática de página en blanco dúplex)." : "."),
+        false
+      );
+      btnPrint.disabled = false;
+    }
+
+    async function handleFiles(fileList) {
+      let jsonFile = null;
+      for (const f of fileList) {
+        if (f.name.toLowerCase().endsWith(".json")) {
+          jsonFile = f;
+        } else if (f.type.startsWith("image/")) {
+          uploadedImages.set(f.name, URL.createObjectURL(f));
+        }
+      }
+      if (!jsonFile && !currentJsonData) {
+        showStatus("No se ha detectado ningún archivo .json.", true);
+        return;
+      }
+      try {
+        if (jsonFile) {
+          const text = await jsonFile.text();
+          currentJsonData = JSON.parse(text);
+        }
+        await renderExam(currentJsonData);
+      } catch (err) {
+        showStatus(`Error al procesar el examen: ${err?.message || String(err)}`, true);
+      }
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFiles(e.dataTransfer.files);
+    });
+
+    logoInput.addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        customLogoDataUrl = reader.result;
+        if (currentJsonData) {
+          try { await renderExam(currentJsonData); } catch (err) { showStatus(err.message, true); }
+        } else {
+          showStatus(`Logotipo cargado: ${f.name}. Arrastra ahora tu examen.json.`, false);
+        }
+      };
+      reader.readAsDataURL(f);
+    });
+
+    btnSample.addEventListener("click", async () => {
+      currentJsonData = {
+        asignatura: "FQ2",
+        titulo_examen: "Unidad 1: Magnitudes y factores de conversión",
+        profesor: "Luis Ángel Marqués Calvo",
+        anio: 2026,
+        doble_cara: true,
+        modelos: [
+          {
+            id: "A",
+            preguntas: [
+              {
+                numero: 1,
+                puntos: 5.0,
+                tipo: "operaciones",
+                enunciado: "Realiza las siguientes **conversiones** usando **factores de conversión** (recuerda $\\rho = \\frac{m}{V}$):",
+                espacio_apartado_mm: 12,
+                apartados: [
+                  { letra: "a", texto: "Pasa $90\\,\\frac{\\text{km}}{\\text{h}}$ a m/s." },
+                  { letra: "b", texto: "Calcula E<sub>c</sub> para m = 2 kg y v = 3 m/s." }
+                ]
+              },
+              {
+                numero: 2,
+                puntos: 5.0,
+                tipo: "vf",
+                enunciado: "Indica **V o F** y **corrige** las afirmaciones falsas:",
+                afirmaciones: [
+                  { letra: "a", texto: "La unidad de masa en el SI es el gramo (g)." },
+                  { letra: "b", texto: "La densidad es una propiedad característica de la materia." }
+                ]
+              }
+            ]
+          },
+          {
+            id: "B",
+            preguntas: [
+              {
+                numero: 1,
+                puntos: 10.0,
+                tipo: "problema",
+                enunciado: "Resuelve el siguiente **problema contextualizado**:",
+                problemas: [
+                  {
+                    enunciado: "Un bloque metálico tiene una masa de 540 g y un volumen de 200 cm³. Calcula su densidad en g/cm³ y en kg/m³.",
+                    mostrar_guia_pasos: true,
+                    espacio_calculo_mm: 20
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      };
+      try {
+        await renderExam(currentJsonData);
+      } catch (err) {
+        showStatus(`Error en ejemplo: ${err?.message || String(err)}`, true);
+      }
+    });
+
+    btnPrint.addEventListener("click", () => window.print());
+  </script>
+</body>
+</html>
