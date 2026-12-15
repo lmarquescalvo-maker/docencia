@@ -1,0 +1,2877 @@
+<!DOCTYPE html>
+<!-- Compilador de Correcciones BG1/FQ2 v3.0 -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Compilador de Correcciones e Informes BG1 / FQ2</title>
+
+  <!-- Google Fonts: Roboto Mono y Courgette -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Roboto+Mono:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- Paged.js fijado en versión estable 0.4.3 -->
+  <script>
+    window.PagedConfig = { auto: false };
+  </script>
+  <script src="https://unpkg.com/pagedjs@0.4.3/dist/paged.polyfill.js"></script>
+
+  <style id="ui-styles">
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --border: #d0d7de;
+      --primary: #1f5f4a;
+      --primary-hover: #174938;
+      --accent: #9a3412;
+      --text: #1f2328;
+      --muted: #57606a;
+      --err-bg: #ffebe9;
+      --err-text: #cf222e;
+      --warn-bg: #fff8c5;
+      --warn-text: #7d4e00;
+      --ok-bg: #dafbe1;
+      --ok-text: #116329;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #app-ui {
+      max-width: 1080px;
+      margin: 22px auto;
+      padding: 20px 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      font-size: 0.88rem;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .back-link:hover { text-decoration: underline; }
+
+    #app-ui h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    #app-ui p.subtitle {
+      margin: 4px 0 16px 0;
+      font-size: 0.91rem;
+      color: var(--muted);
+    }
+
+    .dropzone {
+      border: 2px dashed #8c959f;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      background: #fafbfc;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eef7f4;
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px;
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .segmented button {
+      border: none;
+      border-radius: 0;
+      padding: 8px 14px;
+      font-size: 0.87rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .segmented button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .options-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .range-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .range-inline input {
+      width: 58px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.82rem;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    label.file-btn {
+      display: inline-block;
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f6f8fa;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+
+    #status {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      display: none;
+      white-space: pre-wrap;
+    }
+    #status.error { display: block; background: var(--err-bg); color: var(--err-text); border: 1px solid #ff8182; }
+    #status.warn  { display: block; background: var(--warn-bg); color: var(--warn-text); border: 1px solid #d4a72c; }
+    #status.ok    { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #4ac26b; }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    /* Editor integrado */
+    #editor-panel {
+      display: none;
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafbfc;
+      overflow: hidden;
+    }
+    #editor-panel.open { display: block; }
+
+    .ed-header, .ed-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #eef3f1;
+    }
+    .ed-header { border-bottom: 1px solid var(--border); }
+    .ed-footer { border-top: 1px solid var(--border); justify-content: flex-end; }
+
+    .ed-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ed-body {
+      padding: 14px;
+      max-height: 72vh;
+      overflow-y: auto;
+    }
+
+    .ed-section-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .ed-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .ed-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+    }
+    .ed-field label {
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .ed-field input[type="text"],
+    .ed-field input[type="number"],
+    .ed-field textarea,
+    .ed-field select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .ed-field textarea {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.80rem;
+      line-height: 1.35;
+      resize: vertical;
+    }
+
+    .ed-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .ed-subtab-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .ed-subtab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .ed-student-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ed-student-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .ed-stu-pill {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.81rem;
+      font-weight: 600;
+    }
+    .ed-stu-pill.active {
+      background: #1e3a5f;
+      color: #fff;
+      border-color: #1e3a5f;
+    }
+
+    .ed-live-grade {
+      font-size: 0.83rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #4ac26b;
+    }
+    .ed-live-grade.fail {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: #ff8182;
+    }
+
+    .ed-q-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .ed-q-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #eaeef2;
+    }
+
+    .ed-q-title {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.91rem;
+    }
+
+    .ed-pts-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .ed-pts-box input[type="number"] {
+      width: 72px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .ed-subbox {
+      background: #f8fafc;
+      border: 1px solid #e1e6eb;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .ed-subbox-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ed-row-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .ed-mini-btn {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .ed-mini-btn:hover { background: #f3f4f6; }
+    .ed-mini-btn.danger {
+      color: var(--err-text);
+      border-color: #f5b5b8;
+    }
+
+    #raw-json-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.80rem;
+      line-height: 1.35;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1f2328;
+      resize: vertical;
+    }
+
+    #preview-container {
+      margin: 20px auto 40px auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pagedjs_pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pagedjs_page {
+      background: #ffffff;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.16);
+    }
+
+    @media print {
+      body { background: #ffffff !important; }
+      #app-ui { display: none !important; }
+      #preview-container { margin: 0 !important; display: block !important; }
+      .pagedjs_pages { display: block !important; gap: 0 !important; }
+      .pagedjs_page { box-shadow: none !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-ui">
+    <div class="topbar">
+      <h1>Compilador de Correcciones e Informes BG1 / FQ2</h1>
+      <a class="back-link" href="index.html">← Volver al portal de herramientas</a>
+    </div>
+    <p class="subtitle">
+      100 % local en tu navegador. Valida notas, calcula ortografía y estadística determinista, y genera dos PDFs independientes + CSV desde <code>correcciones.json</code>: <strong>Informes Individuales del Alumnado</strong> (A4 dúplex) e <strong>Informe Analítico Docente en 5 tablas</strong>.
+    </p>
+
+    <div id="dropzone" class="dropzone">
+      <strong>Arrastra aquí tu <code>correcciones.json</code></strong> (también puedes arrastrar varios lotes <code>correcciones_lote_1.json</code>, <code>lote_2.json</code> o los archivos modulares <code>config_examen.json</code> + <code>bloque_*.json</code> + <code>diagnostico_docente.json</code> juntos)<br />
+      <span style="font-size: 0.84rem; color: #57606a;">o haz clic para seleccionar uno o varios archivos .json</span>
+      <input id="file-input" type="file" multiple accept=".json" />
+    </div>
+
+    <div class="mode-bar">
+      <div class="segmented" role="group" aria-label="Vista de documento">
+        <button id="btn-mode-alumno" type="button" class="active">Vista Alumnado (Informes Individuales)</button>
+        <button id="btn-mode-docente" type="button">Vista Docente (Informe Analítico — 5 Tablas)</button>
+      </div>
+      <div class="options-inline">
+        <label id="duplex-wrap"><input id="chk-duplex" type="checkbox" checked /> Dúplex (cara trasera en blanco por alumno)</label>
+        <span id="range-wrap" class="range-inline" title="Filtra qué exámenes incluir en la Vista Alumnado">
+          Ex.:
+          <input id="inp-desde" type="number" min="1" placeholder="Desde" />
+          –
+          <input id="inp-hasta" type="number" min="1" placeholder="Hasta" />
+        </span>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <label class="file-btn">
+        Subir logotipo del centro (opcional)
+        <input id="logo-input" type="file" accept="image/*" />
+      </label>
+      <button id="btn-sample" type="button">Cargar ejemplo de prueba</button>
+      <button id="btn-toggle-editor" type="button" disabled>Editar contenido</button>
+      <button id="btn-export-csv" type="button" disabled>Exportar calificaciones (CSV)</button>
+      <button id="btn-download-json" type="button" disabled>Descargar JSON completo</button>
+      <button id="btn-print" type="button" class="primary" disabled>Imprimir / Guardar PDF</button>
+    </div>
+
+    <div id="editor-panel" aria-label="Editor de correcciones y diagnóstico">
+      <div class="ed-header">
+        <div class="segmented" role="group" aria-label="Modo de edición">
+          <button id="ed-tab-visual" type="button" class="active">Editor visual</button>
+          <button id="ed-tab-raw" type="button">JSON avanzado</button>
+        </div>
+        <div class="ed-actions">
+          <button id="ed-apply-top" type="button" class="primary">Aplicar y repaginar</button>
+          <button id="ed-download-top" type="button">Descargar JSON</button>
+          <button id="ed-close-top" type="button">Cerrar</button>
+        </div>
+      </div>
+      <div id="ed-body" class="ed-body">
+        <div id="ed-visual-pane"></div>
+        <div id="ed-raw-pane" style="display:none;">
+          <textarea id="raw-json-textarea" rows="18" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="ed-footer">
+        <button id="ed-apply-bottom" type="button" class="primary">Aplicar y repaginar</button>
+        <button id="ed-download-bottom" type="button">Descargar JSON</button>
+        <button id="ed-close-bottom" type="button">Cerrar</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="hint">
+      <strong>Al guardar en PDF (Chrome / Edge):</strong> selecciona <em>Destino: Guardar como PDF</em>, <em>Márgenes: Ninguno</em>, activa <em>Gráficos de fondo</em> y <strong>desmarca</strong> <em>Encabezados y pies de página</em>.
+    </div>
+  </div>
+
+  <div id="preview-container"></div>
+
+  <script>
+    const ASIGNATURAS_META = {
+      BG1: {
+        nombre: "Biología y Geología",
+        curso: "1º ESO",
+        asignaturaLarga: "Biología y Geología 1.º ESO",
+        departamento: "DEPARTAMENTO DE BIOLOGÍA Y GEOLOGÍA",
+      },
+      FQ2: {
+        nombre: "Física y Química",
+        curso: "2º ESO",
+        asignaturaLarga: "Física y Química 2.º ESO",
+        departamento: "DEPARTAMENTO DE FÍSICA Y QUÍMICA",
+      },
+    };
+
+    const TIPOLOGIAS_CANONICAS = [
+      "Relacionar columnas",
+      "Huecos / banco de palabras",
+      "Verdadero/Falso con corrección",
+      "Problemas y cálculo práctico",
+      "Localización de errores",
+      "Desarrollo / comentario de texto",
+      "Tablas, diagramas e identificación",
+      "Clasificación conceptual",
+      "Otra",
+    ];
+    const TIPOLOGIAS_CANONICAS_SET = new Set(TIPOLOGIAS_CANONICAS);
+    const TIPOLOGIAS_ABIERTAS = new Set(["Desarrollo / comentario de texto"]);
+
+    const TRAMOS_ORDEN = [
+      "Insuficiente (< 5,00)",
+      "Suficiente (5,00-5,99)",
+      "Bien (6,00-6,99)",
+      "Notable (7,00-8,99)",
+      "Sobresaliente (9,00-10,00)",
+    ];
+
+    const DEFAULT_LOGO_DATA_URL = "data:image/png;base64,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";
+
+    const STATIC_OR_SYSTEM_FONTS = new Set([
+      "roboto mono", "courgette", "arial", "helvetica", "times new roman",
+      "times", "georgia", "courier new", "courier", "verdana", "tahoma",
+      "trebuchet ms", "liberation sans", "liberation serif", "liberation mono",
+      "dejavu sans", "dejavu serif", "dejavu sans mono", "opendyslexic",
+      "sans-serif", "serif", "monospace"
+    ]);
+
+    const FONT_PRESETS = [
+      "Roboto Mono",
+      "Lexend",
+      "Atkinson Hyperlegible",
+      "Open Sans",
+      "Lato",
+      "Nunito",
+      "PT Serif",
+      "Merriweather",
+      "Arial",
+      "Liberation Sans",
+      "OpenDyslexic"
+    ];
+
+    let rawData = null;       // { schema_version, config, alumnos, diagnostico }
+    let enrichedCache = null; // { config, alumnos, diagnostico, stats, warnings }
+    let currentView = "alumno"; // "alumno" | "docente"
+    let customLogoDataUrl = null;
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+    const logoInput = document.getElementById("logo-input");
+    const btnModeAlumno = document.getElementById("btn-mode-alumno");
+    const btnModeDocente = document.getElementById("btn-mode-docente");
+    const chkDuplex = document.getElementById("chk-duplex");
+    const duplexWrap = document.getElementById("duplex-wrap");
+    const rangeWrap = document.getElementById("range-wrap");
+    const inpDesde = document.getElementById("inp-desde");
+    const inpHasta = document.getElementById("inp-hasta");
+    const btnSample = document.getElementById("btn-sample");
+    const btnToggleEditor = document.getElementById("btn-toggle-editor");
+    const btnExportCsv = document.getElementById("btn-export-csv");
+    const btnDownloadJson = document.getElementById("btn-download-json");
+    const btnPrint = document.getElementById("btn-print");
+    const statusBox = document.getElementById("status");
+    const previewContainer = document.getElementById("preview-container");
+
+    async function ensureGoogleFontLoaded(fontName) {
+      const clean = String(fontName || "").trim().replace(/^['"]+|['"]+$/g, "");
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+      if (!STATIC_OR_SYSTEM_FONTS.has(lower)) {
+        const existing = document.head.querySelector(`link[data-dynamic-font="${CSS.escape(lower)}"]`);
+        if (!existing) {
+          const familyParam = encodeURIComponent(clean).replace(/%20/g, "+");
+          const href = `https://fonts.googleapis.com/css2?family=${familyParam}:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap`;
+          await new Promise((resolve) => {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.setAttribute("data-dynamic-font", lower);
+            const timer = setTimeout(resolve, 2500);
+            link.onload = () => { clearTimeout(timer); resolve(); };
+            link.onerror = () => { clearTimeout(timer); resolve(); };
+            document.head.appendChild(link);
+          });
+        }
+      }
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+    }
+
+    function showStatus(msg, level = "ok") {
+      statusBox.textContent = msg;
+      statusBox.className = level;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function round2(x) {
+      return Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmtNum(x, dec = 2) {
+      if (x === null || x === undefined || Number.isNaN(Number(x))) return "—";
+      return Number(x).toFixed(dec).replace(".", ",");
+    }
+
+    function fmtPct(x) {
+      return fmtNum(x, 1);
+    }
+
+    function renderLatex(formula, displayMode) {
+      try {
+        return katex.renderToString(formula.trim(), {
+          displayMode,
+          throwOnError: false,
+          strict: false,
+        });
+      } catch (e) {
+        return escapeHtml(formula);
+      }
+    }
+
+    function formatRichText(text) {
+      if (!text) return "";
+      let work = String(text);
+      const mathTokens = [];
+
+      work = work.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+        const token = `@@MATHBLOCK${mathTokens.length}@@`;
+        mathTokens.push([token, `<div class="math-block">${renderLatex(expr, true)}</div>`]);
+        return token;
+      });
+
+      work = work.replace(/(?<!\\)\$([\s\S]+?)(?<!\\)\$/g, (_, expr) => {
+        const token = `@@MATHINLINE${mathTokens.length}@@`;
+        mathTokens.push([token, renderLatex(expr, false)]);
+        return token;
+      });
+
+      work = work.replace(/\\\$/g, "$");
+
+      const tagTokens = [];
+      work = work.replace(/<(\/?(?:sup|sub|strong|b|em|i|code|br)\s*\/?)>/gi, (_, inner) => {
+        const token = `@@TAG${tagTokens.length}@@`;
+        tagTokens.push([token, `<${inner.toLowerCase()}>`]);
+        return token;
+      });
+
+      work = escapeHtml(work);
+      for (const [token, rawTag] of tagTokens) work = work.replace(token, rawTag);
+
+      work = work.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      work = work.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>");
+      work = work.replace(/\n/g, "<br>");
+
+      for (const [token, mathHtml] of mathTokens) work = work.replace(token, mathHtml);
+      return work;
+    }
+
+    function getLogoHtml() {
+      if (customLogoDataUrl) return `<img src="${customLogoDataUrl}" alt="Logo" />`;
+      return `<img src="${DEFAULT_LOGO_DATA_URL}" alt="Logo IES" />`;
+    }
+
+    // =========================================================================
+    // MOTOR DETERMINISTA DE VALIDACIÓN, ORTOGRAFÍA Y ESTADÍSTICA
+    // (Port 1:1 de motor_correccion.py y generar_entregable2.py)
+    // =========================================================================
+    function clasificarTramo(nota) {
+      if (nota < 5.0) return TRAMOS_ORDEN[0];
+      if (nota < 6.0) return TRAMOS_ORDEN[1];
+      if (nota < 7.0) return TRAMOS_ORDEN[2];
+      if (nota < 9.0) return TRAMOS_ORDEN[3];
+      return TRAMOS_ORDEN[4];
+    }
+
+    function calcularOrtografia(faltas, cfgOrt) {
+      const exentas = parseInt(cfgOrt.faltas_exentas ?? 2, 10);
+      const penG = Number(cfgOrt.penalizacion_grafia ?? 0.10);
+      const penT = Number(cfgOrt.penalizacion_tilde ?? penG);
+      const topeRaw = cfgOrt.tope_ortografia;
+      const tope = (topeRaw === null || topeRaw === undefined || topeRaw === "" || topeRaw === "sin_tope")
+        ? null
+        : Number(topeRaw);
+      const prioridad = cfgOrt.prioridad_exencion || "favorable_alumno";
+
+      const nGrafias = faltas.filter((f) => (f.tipo || "grafia") === "grafia").length;
+      const nTildes = faltas.filter((f) => f.tipo === "tilde").length;
+      const nTotal = faltas.length;
+      const tarifaDiff = Math.abs(penG - penT) > 1e-9;
+
+      let exG, exT, penGCnt, penTCnt, descBruto;
+      if (!tarifaDiff) {
+        exG = Math.min(nGrafias, exentas);
+        exT = Math.min(nTildes, Math.max(0, exentas - exG));
+        penGCnt = nGrafias - exG;
+        penTCnt = nTildes - exT;
+        descBruto = round2(Math.max(0, nTotal - exentas) * penG);
+      } else {
+        if (prioridad === "grafias_primero" || (prioridad === "favorable_alumno" && penG >= penT)) {
+          exG = Math.min(nGrafias, exentas);
+          exT = Math.min(nTildes, Math.max(0, exentas - exG));
+        } else {
+          exT = Math.min(nTildes, exentas);
+          exG = Math.min(nGrafias, Math.max(0, exentas - exT));
+        }
+        penGCnt = nGrafias - exG;
+        penTCnt = nTildes - exT;
+        descBruto = round2(penGCnt * penG + penTCnt * penT);
+      }
+
+      let descFinal, topeAplicado;
+      if (tope === null) {
+        descFinal = descBruto;
+        topeAplicado = false;
+      } else {
+        descFinal = round2(Math.min(descBruto, tope));
+        topeAplicado = descBruto > tope + 1e-9;
+      }
+
+      return {
+        n_total: nTotal,
+        n_grafias: nGrafias,
+        n_tildes: nTildes,
+        exentas_config: exentas,
+        exentas_grafias: exG,
+        exentas_tildes: exT,
+        penalizables_grafias: penGCnt,
+        penalizables_tildes: penTCnt,
+        penalizacion_grafia: penG,
+        penalizacion_tilde: penT,
+        tarifa_diferenciada: tarifaDiff,
+        descuento_bruto: descBruto,
+        descuento_final: descFinal,
+        tope,
+        tope_aplicado: topeAplicado,
+      };
+    }
+
+    function mean(arr) {
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function median(arr) {
+      const s = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    function safeStdev(arr) {
+      if (arr.length < 2) return "-";
+      const m = mean(arr);
+      const variance = arr.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / (arr.length - 1);
+      return fmtNum(Math.sqrt(variance));
+    }
+
+    function resolveCodigoAsig(config) {
+      const raw = String(config.codigo_asignatura || "").toUpperCase();
+      if (ASIGNATURAS_META[raw]) return raw;
+      const asigTxt = String(config.asignatura || "").toLowerCase();
+      if (asigTxt.includes("física") || asigTxt.includes("fisica") || asigTxt.includes("fq")) return "FQ2";
+      return "BG1";
+    }
+
+    function validateAndEnrich(bundle) {
+      const errores = [];
+      const warnings = [];
+
+      if (!bundle || typeof bundle !== "object") {
+        throw new Error("El JSON cargado no tiene una estructura válida.");
+      }
+      const config = bundle.config;
+      if (!config || typeof config !== "object") {
+        throw new Error("Falta el bloque obligatorio 'config' (o archivo config_examen.json).");
+      }
+
+      for (const req of ["titulo_examen", "modelos", "config_ortografia"]) {
+        if (!(req in config)) errores.push(`Configuración incompleta: falta la clave obligatoria '${req}'.`);
+      }
+      if (!config.asignatura && !config.codigo_asignatura) {
+        errores.push("Configuración incompleta: falta 'asignatura' o 'codigo_asignatura'.");
+      }
+      if (errores.length) throw new Error(errores.join("\n"));
+
+      const notaMaxima = Number(config.nota_maxima ?? 10.0);
+      const modelos = config.modelos;
+      if (!modelos || typeof modelos !== "object" || Object.keys(modelos).length === 0) {
+        throw new Error("Configuración inválida: 'modelos' debe contener al menos un modelo.");
+      }
+
+      for (const [modName, modData] of Object.entries(modelos)) {
+        const pregs = modData.preguntas || [];
+        if (!pregs.length) {
+          errores.push(`Modelo '${modName}': no define preguntas.`);
+          continue;
+        }
+        let sumaMax = 0;
+        const seenIds = new Set();
+        for (const p of pregs) {
+          for (const k of ["id", "titulo", "tipo", "max"]) {
+            if (!(k in p)) errores.push(`Modelo '${modName}': una pregunta carece del campo '${k}'.`);
+          }
+          const pid = p.id || "?";
+          if (seenIds.has(pid)) errores.push(`Modelo '${modName}': ID de pregunta duplicado '${pid}'.`);
+          seenIds.add(pid);
+          const mx = Number(p.max || 0);
+          if (mx <= 0) errores.push(`Modelo '${modName}', ${pid}: puntuación máxima debe ser > 0.`);
+          sumaMax += mx;
+          if (!TIPOLOGIAS_CANONICAS_SET.has(p.tipo)) {
+            warnings.push(`Modelo '${modName}', ${pid}: tipología '${p.tipo}' fuera del catálogo canónico de 9 tipos.`);
+          }
+        }
+        if (Math.abs(sumaMax - notaMaxima) > 0.02) {
+          warnings.push(`Modelo '${modName}': suma de máximos (${fmtNum(sumaMax)}) difiere de nota_maxima (${fmtNum(notaMaxima)}).`);
+        }
+      }
+
+      const rawAlumnos = Array.isArray(bundle.alumnos) ? bundle.alumnos : [];
+      if (!rawAlumnos.length) {
+        errores.push("No se ha cargado ningún alumno en el array 'alumnos'.");
+      }
+
+      const seenNums = new Set();
+      const cfgOrt = config.config_ortografia;
+      const alumnosEnriquecidos = [];
+
+      rawAlumnos.forEach((al, idx) => {
+        const num = al.num;
+        const mod = String(al.modelo ?? "");
+        if (num === undefined || num === null || num === "") {
+          errores.push(`Registro #${idx + 1}: falta el número de examen 'num'.`);
+          return;
+        }
+        const numKey = String(num);
+        if (seenNums.has(numKey)) {
+          errores.push(`Examen ${num}: número de examen duplicado entre bloques.`);
+        }
+        seenNums.add(numKey);
+
+        if (!(mod in modelos)) {
+          errores.push(`Examen ${num}: modelo '${mod}' no definido en config.modelos.`);
+          return;
+        }
+
+        const modPregs = modelos[mod].preguntas;
+        const modIds = modPregs.map((p) => p.id);
+        const alPregs = Array.isArray(al.preguntas) ? al.preguntas : [];
+        const alById = new Map(alPregs.map((p) => [p.id, p]));
+
+        if (alPregs.length !== modPregs.length || modIds.some((id) => !alById.has(id))) {
+          errores.push(`Examen ${num} (Mod. ${mod}): los IDs de preguntas [${alPregs.map((p) => p.id).join(", ")}] no coinciden con [${modIds.join(", ")}].`);
+          return;
+        }
+
+        const pregsOrdenadas = [];
+        let sumaBase = 0;
+
+        for (const mp of modPregs) {
+          const pid = mp.id;
+          const ap = alById.get(pid);
+          const mx = Number(mp.max);
+          if (ap.nota === undefined || ap.nota === null || Number.isNaN(Number(ap.nota))) {
+            errores.push(`Examen ${num}, ${pid}: falta el campo numérico 'nota'.`);
+            continue;
+          }
+          const nota = round2(Number(ap.nota));
+          if (nota < 0 || nota > mx + 1e-6) {
+            errores.push(`Examen ${num}, ${pid}: nota ${fmtNum(nota)} fuera de rango [0, ${fmtNum(mx)}].`);
+          }
+          const enBlanco = Boolean(ap.en_blanco);
+          if (enBlanco && nota > 0) {
+            errores.push(`Examen ${num}, ${pid}: marcada en_blanco=true pero con nota ${fmtNum(nota)} > 0.`);
+          }
+          if (TIPOLOGIAS_ABIERTAS.has(mp.tipo) && nota < mx - 1e-6 && !String(ap.falto || "").trim()) {
+            warnings.push(`Examen ${num}, ${pid}: pregunta abierta con nota < máximo sin campo 'falto'.`);
+          }
+          for (const fieldName of ["transcripcion", "correccion", "falto"]) {
+            if (String(ap[fieldName] || "").includes("[cite:")) {
+              warnings.push(`Examen ${num}, ${pid}: marca interna '[cite:' detectada en '${fieldName}'.`);
+            }
+          }
+          sumaBase += nota;
+          pregsOrdenadas.push({
+            id: pid,
+            titulo: mp.titulo,
+            tipo: mp.tipo,
+            subtipo: mp.subtipo || "",
+            max: mx,
+            nota,
+            en_blanco: enBlanco,
+            subapartados: ap.subapartados || "",
+            transcripcion: ap.transcripcion || "",
+            correccion: ap.correccion || "",
+            falto: ap.falto || "",
+          });
+        }
+
+        const faltas = Array.isArray(al.faltas) ? al.faltas : [];
+        const seenFaltas = new Set();
+        const faltasClean = [];
+        faltas.forEach((fl, fIdx) => {
+          if (!fl || typeof fl !== "object" || !("error" in fl) || !("correcta" in fl)) {
+            errores.push(`Examen ${num}, falta #${fIdx + 1}: debe incluir 'error' y 'correcta'.`);
+            return;
+          }
+          const ftipo = fl.tipo || "grafia";
+          if (ftipo !== "grafia" && ftipo !== "tilde") {
+            errores.push(`Examen ${num}, falta #${fIdx + 1}: 'tipo' debe ser 'grafia' o 'tilde' (recibido '${ftipo}').`);
+          }
+          const keyDup = `${String(fl.error).trim().toLowerCase()}||${String(fl.correcta).trim().toLowerCase()}`;
+          if (seenFaltas.has(keyDup)) {
+            errores.push(`Examen ${num}: falta duplicada detectada (${fl.error} → ${fl.correcta}). Deduplica antes de exportar.`);
+          }
+          seenFaltas.add(keyDup);
+          faltasClean.push({
+            error: String(fl.error).trim(),
+            correcta: String(fl.correcta).trim(),
+            tipo: ftipo,
+            ubicacion: String(fl.ubicacion || "").trim(),
+            es_cientifica: Boolean(fl.es_cientifica),
+          });
+        });
+
+        const notaBase = round2(sumaBase);
+        const ort = calcularOrtografia(faltasClean, cfgOrt);
+        const notaFinal = round2(Math.max(0.0, notaBase - ort.descuento_final));
+
+        alumnosEnriquecidos.push({
+          num,
+          modelo: mod,
+          preguntas: pregsOrdenadas,
+          faltas: faltasClean,
+          nota_ortografia: al.nota_ortografia || "",
+          nota_base: notaBase,
+          ortografia: ort,
+          nota_final: notaFinal,
+          aprobado_base: notaBase >= 5.0,
+          aprobado_final: notaFinal >= 5.0,
+          tramo_base: clasificarTramo(notaBase),
+          tramo_final: clasificarTramo(notaFinal),
+        });
+      });
+
+      if (errores.length) {
+        throw new Error("Errores de validación detectados:\n- " + errores.join("\n- "));
+      }
+
+      alumnosEnriquecidos.sort((a, b) => {
+        const na = Number(a.num), nb = Number(b.num);
+        const isNa = !Number.isNaN(na), isNb = !Number.isNaN(nb);
+        if (isNa && isNb) return na - nb;
+        if (isNa !== isNb) return isNa ? -1 : 1;
+        return String(a.num).localeCompare(String(b.num), "es");
+      });
+
+      const diagnostico = bundle.diagnostico || {};
+      const stats = calcularEstadisticas(config, alumnosEnriquecidos, diagnostico);
+
+      return { config, alumnos: alumnosEnriquecidos, diagnostico, stats, warnings };
+    }
+
+    function calcularEstadisticas(config, alumnos, diagnostico) {
+      const nTot = alumnos.length;
+      const bases = alumnos.map((a) => a.nota_base);
+      const finals = alumnos.map((a) => a.nota_final);
+
+      const aprobB = alumnos.filter((a) => a.aprobado_base).length;
+      const aprobF = alumnos.filter((a) => a.aprobado_final).length;
+
+      const t1Tramos = TRAMOS_ORDEN.map((tr) => {
+        const cb = alumnos.filter((a) => a.tramo_base === tr).length;
+        const cf = alumnos.filter((a) => a.tramo_final === tr).length;
+        return [tr, cb, (cb / nTot) * 100.0, cf, (cf / nTot) * 100.0];
+      });
+
+      const modelosOrden = Object.keys(config.modelos);
+      const t2Modelos = [];
+      const modelosConSesgo = [];
+      const medsBaseValidas = {};
+
+      for (const m of modelosOrden) {
+        const sub = alumnos.filter((a) => a.modelo === m);
+        if (!sub.length) continue;
+        const sb = sub.map((a) => a.nota_base);
+        const sf = sub.map((a) => a.nota_final);
+        const ab = sub.filter((a) => a.aprobado_base).length;
+        const af = sub.filter((a) => a.aprobado_final).length;
+        const medB = median(sb);
+        medsBaseValidas[m] = medB;
+        if (sub.length < 8) modelosConSesgo.push([m, sub.length]);
+        t2Modelos.push({
+          modelo: m,
+          n: sub.length,
+          b_mean: mean(sb),
+          b_med: medB,
+          b_sd: safeStdev(sb),
+          b_aprob: ab,
+          b_aprob_pct: (ab / sub.length) * 100.0,
+          f_mean: mean(sf),
+          f_med: median(sf),
+          f_sd: safeStdev(sf),
+          f_aprob: af,
+          f_aprob_pct: (af / sub.length) * 100.0,
+        });
+      }
+
+      const validModKeys = Object.keys(medsBaseValidas);
+      let modMax = validModKeys[0] || "", modMin = validModKeys[0] || "", brechaMed = 0.0;
+      if (validModKeys.length > 1) {
+        modMax = validModKeys.reduce((a, b) => (medsBaseValidas[a] >= medsBaseValidas[b] ? a : b));
+        modMin = validModKeys.reduce((a, b) => (medsBaseValidas[a] <= medsBaseValidas[b] ? a : b));
+        brechaMed = round2(medsBaseValidas[modMax] - medsBaseValidas[modMin]);
+      }
+
+      const erroresPorModPreg = diagnostico.errores_predominantes || {};
+      const t3PorModelo = {};
+      const auditLow = [], auditHigh = [], auditBlank = [];
+
+      for (const m of modelosOrden) {
+        const sub = alumnos.filter((a) => a.modelo === m);
+        if (!sub.length) continue;
+        const modPregs = config.modelos[m].preguntas;
+        const filasM = modPregs.map((mp, idx) => {
+          const pid = mp.id;
+          const mx = Number(mp.max);
+          const notas = sub.map((a) => a.preguntas[idx].nota);
+          const blanks = sub.filter((a) => a.preguntas[idx].en_blanco).length;
+          const meanV = mean(notas);
+          const pct = (meanV / mx) * 100.0;
+          const pctB = (blanks / sub.length) * 100.0;
+          const errTxt = (erroresPorModPreg[m] && erroresPorModPreg[m][pid])
+            || mp.error_predominante_docente
+            || "Revisar desglose cualitativo en informes individuales.";
+          const tipoDisp = mp.tipo + (mp.subtipo ? ` (${mp.subtipo})` : "");
+          const item = {
+            modelo: m,
+            id: pid,
+            titulo: mp.titulo,
+            tipo: tipoDisp,
+            max: mx,
+            mean: meanV,
+            pct,
+            blanks,
+            n: sub.length,
+            pct_b: pctB,
+            error_pred: errTxt,
+          };
+          if (pct < 30.0) auditLow.push(item);
+          if (pct > 95.0) auditHigh.push(item);
+          if (pctB > 25.0) auditBlank.push(item);
+          return item;
+        });
+        t3PorModelo[m] = filasM;
+      }
+
+      const agg = new Map();
+      for (const a of alumnos) {
+        for (const p of a.preguntas) {
+          const cat = p.tipo;
+          if (!agg.has(cat)) agg.set(cat, { pcts: [], blanks: 0, n: 0 });
+          const entry = agg.get(cat);
+          entry.pcts.push((p.nota / p.max) * 100.0);
+          entry.n += 1;
+          if (p.en_blanco) entry.blanks += 1;
+        }
+      }
+      const t4Tipos = Array.from(agg.entries()).map(([cat, info]) => ({
+        tipo: cat,
+        n: info.n,
+        pct_logro: mean(info.pcts),
+        blanks: info.blanks,
+        pct_omision: (info.blanks / info.n) * 100.0,
+      })).sort((a, b) => a.pct_logro - b.pct_logro);
+
+      const cfgOrt = config.config_ortografia;
+      const penG = Number(cfgOrt.penalizacion_grafia ?? 0.1);
+      const penT = Number(cfgOrt.penalizacion_tilde ?? penG);
+      const tarifaDiff = Math.abs(penG - penT) > 1e-9;
+      const topeRaw = cfgOrt.tope_ortografia;
+      const tope = (topeRaw === null || topeRaw === undefined || topeRaw === "" || topeRaw === "sin_tope")
+        ? null
+        : Number(topeRaw);
+
+      const nfs = alumnos.map((a) => a.ortografia.n_total);
+      const ngs = alumnos.map((a) => a.ortografia.n_grafias);
+      const nts = alumnos.map((a) => a.ortografia.n_tildes);
+      const descs = alumnos.map((a) => a.ortografia.descuento_final);
+      const penalizados = descs.filter((d) => d > 0);
+      const topeAlumnos = alumnos.filter((a) => a.ortografia.tope_aplicado).map((a) => a.num);
+      const suspOrt = alumnos.filter((a) => a.aprobado_base && !a.aprobado_final).map((a) => a.num);
+      const cambioTramo = alumnos
+        .filter((a) => a.tramo_base !== a.tramo_final)
+        .map((a) => [a.num, a.tramo_base, a.tramo_final, a.nota_base, a.nota_final]);
+
+      const wordMap = new Map();
+      for (const a of alumnos) {
+        for (const fl of a.faltas) {
+          const key = fl.correcta.trim().toLowerCase();
+          if (!wordMap.has(key)) {
+            wordMap.set(key, { palabra: key, frec: 0, es_cientifica: false, ejemplos: [] });
+          }
+          const rec = wordMap.get(key);
+          rec.frec += 1;
+          rec.es_cientifica = rec.es_cientifica || Boolean(fl.es_cientifica);
+          rec.ejemplos.push(`«${fl.error}» (Ex. ${a.num})`);
+        }
+      }
+      const ranking = Array.from(wordMap.values())
+        .sort((a, b) => b.frec - a.frec || a.palabra.localeCompare(b.palabra, "es"))
+        .slice(0, 15);
+
+      return {
+        n_tot: nTot,
+        mean_b: mean(bases),
+        med_b: median(bases),
+        sd_b: safeStdev(bases),
+        min_b: Math.min(...bases),
+        max_b: Math.max(...bases),
+        aprob_b: aprobB,
+        aprob_b_pct: (aprobB / nTot) * 100.0,
+        mean_f: mean(finals),
+        med_f: median(finals),
+        sd_f: safeStdev(finals),
+        min_f: Math.min(...finals),
+        max_f: Math.max(...finals),
+        aprob_f: aprobF,
+        aprob_f_pct: (aprobF / nTot) * 100.0,
+        t1_tramos: t1Tramos,
+        t2_modelos: t2Modelos,
+        modelos_con_sesgo: modelosConSesgo,
+        brecha_med: brechaMed,
+        mod_max: modMax,
+        mod_min: modMin,
+        t3_por_modelo: t3PorModelo,
+        audit_low: auditLow,
+        audit_high: auditHigh,
+        audit_blank: auditBlank,
+        t4_tipos: t4Tipos,
+        ort: {
+          tarifa_diff: tarifaDiff,
+          tope,
+          sum_total: nfs.reduce((a, b) => a + b, 0),
+          mean_total: mean(nfs),
+          med_total: median(nfs),
+          mean_grafias: mean(ngs),
+          mean_tildes: mean(nts),
+          mean_desc: mean(descs),
+          mean_desc_pen: penalizados.length ? mean(penalizados) : 0.0,
+          n_penalizados: penalizados.length,
+          tope_alumnos: topeAlumnos,
+          susp_ort: suspOrt,
+          cambio_tramo: cambioTramo,
+          ranking,
+        },
+      };
+    }
+
+    // =========================================================================
+    // RENDERIZADO VISTA 1: INFORMES INDIVIDUALES DEL ALUMNADO
+    // =========================================================================
+    function penalizacionTextoHtml(ort) {
+      const ex = ort.exentas_config;
+      if (ort.n_total <= ex) {
+        return `${ort.n_total} faltas únicas detectadas − ${ex} exentas = 0 penalizables → <strong>−0,00 puntos</strong>`;
+      }
+      const topeTxt = ort.tope_aplicado
+        ? ` (aplicado tope máximo de −${fmtNum(ort.tope)} p)`
+        : (ort.tope === null ? " (sin tope)" : "");
+      if (!ort.tarifa_diferenciada) {
+        const penTot = ort.penalizables_grafias + ort.penalizables_tildes;
+        return `${ort.n_total} faltas únicas − ${ex} exentas = ${penTot} penalizables × ${fmtNum(ort.penalizacion_grafia)} = −${fmtNum(ort.descuento_bruto)} p${topeTxt} → <strong>−${fmtNum(ort.descuento_final)} puntos</strong>`;
+      }
+      return `${ort.n_total} faltas únicas (${ort.n_grafias} grafías, ${ort.n_tildes} tildes); exentas: ${ort.exentas_grafias}G/${ort.exentas_tildes}T; penalizables: ${ort.penalizables_grafias} × ${fmtNum(ort.penalizacion_grafia)} + ${ort.penalizables_tildes} × ${fmtNum(ort.penalizacion_tilde)} = −${fmtNum(ort.descuento_bruto)} p${topeTxt} → <strong>−${fmtNum(ort.descuento_final)} puntos</strong>`;
+    }
+
+    function desglosePreguntasStr(al) {
+      return al.preguntas.map((p) => {
+        let base = `${escapeHtml(p.id)}: ${fmtNum(p.nota)} / ${fmtNum(p.max)}`;
+        if (p.subapartados) base += ` (${escapeHtml(p.subapartados)})`;
+        return base;
+      }).join(" | ");
+    }
+
+    function renderStudentReportsHtml(config, alumnosFiltered) {
+      const cod = resolveCodigoAsig(config);
+      const meta = ASIGNATURAS_META[cod];
+      const centro = escapeHtml(config.centro || "IES Profesor Julio Pérez");
+      const depto = escapeHtml(config.departamento || meta.departamento);
+      const profesor = escapeHtml(config.profesor || "Luis Ángel Marqués Calvo");
+      const anio = escapeHtml(config.anio || new Date().getFullYear());
+      const tituloEx = formatRichText(config.titulo_examen || "Prueba escrita");
+      const fechaSep = config.fecha ? ` (${escapeHtml(config.fecha)})` : "";
+      const marco = escapeHtml(config.marco || "LOMLOE (RD 217/2022)");
+      const notaMax = fmtNum(Number(config.nota_maxima ?? 10.0), 0);
+
+      const sections = alumnosFiltered.map((al) => {
+        const ort = al.ortografia;
+        const badgeCls = al.aprobado_final ? "badge-pass" : "badge-fail";
+        const estado = al.aprobado_final ? "APROBADO" : "SUSPENSO";
+
+        const cards = al.preguntas.map((p) => {
+          const faltoHtml = String(p.falto || "").trim()
+            ? `<div class="falto-box"><strong>Lo que te faltó incluir en tu respuesta:</strong> ${formatRichText(p.falto)}</div>`
+            : "";
+          const transc = p.transcripcion
+            ? formatRichText(p.transcripcion)
+            : (p.en_blanco ? "<em>(En blanco).</em>" : "");
+          return `
+            <div class="pregunta-card">
+              <div class="pregunta-head">
+                <span class="pregunta-title">${escapeHtml(p.id)}. ${formatRichText(p.titulo)}</span>
+                <span class="pregunta-score">${fmtNum(p.nota)} / ${fmtNum(p.max)} puntos</span>
+              </div>
+              <div class="transcripcion"><strong>Tu respuesta:</strong> ${transc}</div>
+              <div class="correccion"><strong>Corrección:</strong> ${formatRichText(p.correccion)}</div>
+              ${faltoHtml}
+            </div>`;
+        }).join("\n");
+
+        let ortListHtml;
+        if (al.faltas.length) {
+          const lis = al.faltas.map((fl) => {
+            const tipoLbl = ort.tarifa_diferenciada ? ` [${escapeHtml(fl.tipo)}]` : "";
+            const ubLbl = fl.ubicacion ? ` (${escapeHtml(fl.ubicacion)})` : "";
+            return `<li><code>${escapeHtml(fl.error)}</code> → <strong>${escapeHtml(fl.correcta)}</strong>${ubLbl}${tipoLbl}</li>`;
+          }).join("");
+          ortListHtml = `<ul class="ort-list">${lis}</ul>`;
+        } else {
+          ortListHtml = `<p class="ort-clean">No se han contabilizado faltas de ortografía penalizables.</p>`;
+        }
+
+        const ortNoteHtml = al.nota_ortografia
+          ? `<p class="ort-note">${formatRichText(al.nota_ortografia)}</p>`
+          : "";
+        const sumaStr = al.preguntas.map((p) => fmtNum(p.nota)).join(" + ");
+
+        return `
+          <article class="student-report">
+            <header class="encabezado-apertura">
+              <div class="enc-col-logo">${getLogoHtml()}</div>
+              <div class="enc-col-materia">
+                <div class="enc-asignatura">${meta.nombre}</div>
+                <div class="enc-curso">${meta.curso} · <span class="badge-doc">INFORME INDIVIDUAL</span></div>
+              </div>
+              <div class="enc-col-meta">
+                <div class="enc-departamento">${depto}</div>
+                <div class="enc-profesor">${centro} · ${profesor} ${anio}</div>
+              </div>
+            </header>
+
+            <div class="student-banner">
+              <div>
+                <div class="student-exam-title">${tituloEx}${fechaSep}</div>
+                <div class="student-sub">${marco}</div>
+              </div>
+              <div class="student-pills">
+                <span class="meta-pill">Examen N.º <strong>${escapeHtml(al.num)}</strong> · Modelo <strong>${escapeHtml(al.modelo)}</strong></span>
+                <span class="grade-pill ${badgeCls}">Nota Final: ${fmtNum(al.nota_final)} / ${notaMax} (${estado})</span>
+              </div>
+            </div>
+
+            <h2 class="sec-title">1. Desglose detallado por pregunta</h2>
+            ${cards}
+
+            <div class="bottom-grid">
+              <div class="ortografia-box">
+                <h2 class="sec-title">2. Detalle de ortografía (faltas únicas deduplicadas)</h2>
+                ${ortListHtml}
+                ${ortNoteHtml}
+              </div>
+
+              <div class="verificacion-box">
+                <h2 class="sec-title">3. Verificación de Calificación</h2>
+                <table class="verif-table">
+                  <tr>
+                    <th>Calificaciones por pregunta</th>
+                    <td>${desglosePreguntasStr(al)}</td>
+                  </tr>
+                  <tr>
+                    <th>Nota Base (sin penalización)</th>
+                    <td>${sumaStr} = <strong>${fmtNum(al.nota_base)} / ${notaMax}</strong></td>
+                  </tr>
+                  <tr>
+                    <th>Penalización ortográfica</th>
+                    <td>${penalizacionTextoHtml(ort)}</td>
+                  </tr>
+                  <tr class="final-row">
+                    <th>NOTA FINAL CON PENALIZACIÓN</th>
+                    <td>${fmtNum(al.nota_base)} − ${fmtNum(ort.descuento_final)} = <strong>${fmtNum(al.nota_final)} / ${notaMax}</strong></td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </article>`;
+      }).join("\n");
+
+      return `<div class="doc-root vista-alumno">${sections}</div>`;
+    }
+
+    // =========================================================================
+    // RENDERIZADO VISTA 2: INFORME ANALÍTICO DOCENTE (5 TABLAS + DIAGNÓSTICO)
+    // =========================================================================
+    function barHtml(pct) {
+      let color = "#16a34a";
+      if (pct < 30.0) color = "#dc2626";
+      else if (pct < 50.0) color = "#d97706";
+      else if (pct < 75.0) color = "#2563eb";
+      const width = Math.min(100.0, Math.max(2.0, pct));
+      return `<div class="bar-wrap"><div class="bar-fill" style="width:${width.toFixed(1)}%;background:${color};"></div><span>${fmtPct(pct)} %</span></div>`;
+    }
+
+    function renderTeacherAnalyticsHtml(config, alumnos, stats, diagnostico) {
+      const cod = resolveCodigoAsig(config);
+      const meta = ASIGNATURAS_META[cod];
+      const centro = escapeHtml(config.centro || "IES Profesor Julio Pérez");
+      const depto = escapeHtml(config.departamento || meta.departamento);
+      const profesor = escapeHtml(config.profesor || "Luis Ángel Marqués Calvo");
+      const anio = escapeHtml(config.anio || new Date().getFullYear());
+      const tituloEx = formatRichText(config.titulo_examen || "Prueba escrita");
+      const fechaSep = config.fecha ? ` (${escapeHtml(config.fecha)})` : "";
+      const marco = escapeHtml(config.marco || "LOMLOE (RD 217/2022)");
+      const notaMax = fmtNum(Number(config.nota_maxima ?? 10.0), 0);
+
+      const cfgOrt = config.config_ortografia;
+      const topeStr = stats.ort.tope === null ? "sin tope" : `tope −${fmtNum(stats.ort.tope)} p`;
+      const reglaOrtStr = stats.ort.tarifa_diff
+        ? `${cfgOrt.faltas_exentas ?? 2} exentas; grafía −${fmtNum(Number(cfgOrt.penalizacion_grafia))} p; tilde −${fmtNum(Number(cfgOrt.penalizacion_tilde))} p; ${topeStr}`
+        : `${cfgOrt.faltas_exentas ?? 2} exentas; −${fmtNum(Number(cfgOrt.penalizacion_grafia ?? 0.1))} p/falta; ${topeStr}`;
+
+      const t1Metrics = [
+        ["Total de alumnos evaluados (n)", String(stats.n_tot), String(stats.n_tot)],
+        ["Media aritmética", fmtNum(stats.mean_b), fmtNum(stats.mean_f)],
+        ["Mediana", fmtNum(stats.med_b), fmtNum(stats.med_f)],
+        ["Desviación típica muestral (s)", stats.sd_b, stats.sd_f],
+        ["Nota mínima", fmtNum(stats.min_b), fmtNum(stats.min_f)],
+        ["Nota máxima", fmtNum(stats.max_b), fmtNum(stats.max_f)],
+        ["Tasa de aprobados (≥ 5,00)", `${stats.aprob_b}/${stats.n_tot} (${fmtPct(stats.aprob_b_pct)} %)`, `${stats.aprob_f}/${stats.n_tot} (${fmtPct(stats.aprob_f_pct)} %)`],
+      ];
+      const t1Left = t1Metrics.map(([k, vb, vf]) => `<tr><th>${k}</th><td class="num">${vb}</td><td class="num">${vf}</td></tr>`).join("");
+      const t1Right = stats.t1_tramos.map(([tr, cb, pb, cf, pf]) =>
+        `<tr><td>${escapeHtml(tr)}</td><td class="num">${cb} (${fmtPct(pb)} %)</td><td class="num">${cf} (${fmtPct(pf)} %)</td></tr>`
+      ).join("");
+
+      const t2Rows = stats.t2_modelos.map((x) => {
+        const warnTag = x.n < 8 ? ' <span class="tag-warn">n &lt; 8</span>' : "";
+        return `
+          <tr>
+            <td><strong>Modelo ${escapeHtml(x.modelo)}</strong></td>
+            <td class="num">${x.n}${warnTag}</td>
+            <td class="num">${fmtNum(x.b_mean)}</td>
+            <td class="num"><strong>${fmtNum(x.b_med)}</strong></td>
+            <td class="num">${x.b_sd}</td>
+            <td class="num">${x.b_aprob}/${x.n} (${fmtPct(x.b_aprob_pct)} %)</td>
+            <td class="num">${fmtNum(x.f_mean)}</td>
+            <td class="num"><strong>${fmtNum(x.f_med)}</strong></td>
+            <td class="num">${x.f_sd}</td>
+            <td class="num">${x.f_aprob}/${x.n} (${fmtPct(x.f_aprob_pct)} %)</td>
+          </tr>`;
+      }).join("");
+
+      const alertasT2 = [];
+      if (stats.modelos_con_sesgo.length) {
+        const listaS = stats.modelos_con_sesgo.map(([m, nm]) => `Modelo ${escapeHtml(m)} (n = ${nm})`).join(", ");
+        alertasT2.push(`<div class="alert-box alert-amber"><strong>Advertencia de sesgo muestral (n &lt; 8):</strong> Los siguientes modelos tienen muestra reducida: ${listaS}. Sus medias, medianas y desviaciones típicas son sensibles a valores individuales extremos y deben interpretarse con cautela estadística.</div>`);
+      }
+      if (stats.t2_modelos.length === 1) {
+        alertasT2.push(`<div class="alert-box alert-blue"><strong>Prueba de modelo único:</strong> Todos los alumnos han realizado el mismo modelo, por lo que no aplica el contraste de brecha entre modelos.</div>`);
+      } else if (stats.brecha_med > 1.0) {
+        alertasT2.push(`<div class="alert-box alert-red"><strong>Alerta de posible desequilibrio de dificultad entre modelos (Δ mediana Nota Base &gt; 1,00 punto):</strong> Existe una diferencia de <strong>${fmtNum(stats.brecha_med)} puntos</strong> entre la mediana más alta (Modelo ${escapeHtml(stats.mod_max)}) y la más baja (Modelo ${escapeHtml(stats.mod_min)}). Conviene revisar la equivalencia de pesos y dificultad en Tabla 3.</div>`);
+      } else {
+        alertasT2.push(`<div class="alert-box alert-blue"><strong>Equilibrio entre modelos adecuado:</strong> La diferencia máxima entre medianas de Nota Base es de <strong>${fmtNum(stats.brecha_med)} puntos</strong> (≤ 1,00 p).</div>`);
+      }
+
+      const t3Blocks = Object.entries(stats.t3_por_modelo).map(([m, filasM]) => {
+        const trs = filasM.map((it) => {
+          const badges = [];
+          if (it.pct < 30.0) badges.push('<span class="pill-red">&lt; 30 %</span>');
+          if (it.pct > 95.0) badges.push('<span class="pill-green">&gt; 95 %</span>');
+          if (it.pct_b > 25.0) badges.push('<span class="pill-amber">Omisión &gt; 25 %</span>');
+          return `
+            <tr>
+              <td><strong>${escapeHtml(it.id)}</strong> ${badges.join(" ")}</td>
+              <td>${escapeHtml(it.tipo)}</td>
+              <td class="num">${fmtNum(it.max)}</td>
+              <td class="num">${fmtNum(it.mean)}</td>
+              <td>${barHtml(it.pct)}</td>
+              <td class="num">${it.blanks}/${it.n} (${fmtPct(it.pct_b)} %)</td>
+              <td>${formatRichText(it.error_pred)}</td>
+            </tr>`;
+        }).join("");
+        return `
+          <h3 class="sub-h3">Modelo ${escapeHtml(m)} (n = ${filasM[0].n} alumnos)</h3>
+          <table class="data-table compact">
+            <thead>
+              <tr>
+                <th style="width:11%;">Preg.</th>
+                <th style="width:23%;">Tipología</th>
+                <th class="num" style="width:7%;">Máx.</th>
+                <th class="num" style="width:7%;">Media</th>
+                <th style="width:15%;">% Logro norm.</th>
+                <th class="num" style="width:10%;">En blanco</th>
+                <th style="width:27%;">Error predominante detectado</th>
+              </tr>
+            </thead>
+            <tbody>${trs}</tbody>
+          </table>`;
+      }).join("");
+
+      const t4Rows = stats.t4_tipos.map((it, idx) => `
+        <tr>
+          <td class="num"><strong>${idx + 1}.º</strong></td>
+          <td>${escapeHtml(it.tipo)}</td>
+          <td class="num">${it.n}</td>
+          <td>${barHtml(it.pct_logro)}</td>
+          <td class="num">${it.blanks}/${it.n} (${fmtPct(it.pct_omision)} %)</td>
+        </tr>`).join("");
+
+      const ort = stats.ort;
+      const topeCelda = ort.tope === null
+        ? "No aplica (sin tope configurado)"
+        : `<strong>${ort.tope_alumnos.length}</strong>${ort.tope_alumnos.length ? ` (Ex. ${ort.tope_alumnos.map(escapeHtml).join(", ")})` : ""}`;
+      const suspCelda = `<strong>${ort.susp_ort.length}</strong>${ort.susp_ort.length ? ` (Ex. ${ort.susp_ort.map(escapeHtml).join(", ")})` : " (0,0 %)"}`;
+      const tramoCelda = `<strong>${ort.cambio_tramo.length}</strong>${ort.cambio_tramo.length ? ` (${ort.cambio_tramo.map(([n, tb, tf]) => `Ex. ${escapeHtml(n)}: ${escapeHtml(tb.split(" ")[0])} → ${escapeHtml(tf.split(" ")[0])}`).join("; ")})` : " (0,0 %)"}`;
+
+      const notaMetOrt = diagnostico.nota_metodologica_ortografia
+        ? formatRichText(diagnostico.nota_metodologica_ortografia)
+        : "Las faltas de tilde solo se contabilizan cuando existe certeza visual del 100 % sobre imagen escaneada (principio <em>in dubio pro alumno</em>). Todas las faltas figuran deduplicadas por examen.";
+
+      const rankTableHtml = ort.ranking.length
+        ? `<h3 class="sub-h3">Ranking de palabras mal escritas con mayor frecuencia</h3>
+           <table class="data-table compact">
+             <thead>
+               <tr>
+                 <th class="num" style="width:7%;">Pos.</th>
+                 <th style="width:20%;">Forma correcta</th>
+                 <th style="width:19%;">Categoría</th>
+                 <th class="num" style="width:8%;">Frec.</th>
+                 <th style="width:46%;">Formas manuscritas detectadas</th>
+               </tr>
+             </thead>
+             <tbody>
+               ${ort.ranking.map((it, idx) => `
+                 <tr>
+                   <td class="num">${idx + 1}.º</td>
+                   <td><strong>${escapeHtml(it.palabra)}</strong></td>
+                   <td>${it.es_cientifica ? '<span class="pill-blue">Terminología científica</span>' : '<span class="pill-gray">Lengua general</span>'}</td>
+                   <td class="num"><strong>${it.frec}</strong></td>
+                   <td>${escapeHtml(it.ejemplos.join(", "))}</td>
+                 </tr>`).join("")}
+             </tbody>
+           </table>`
+        : `<p style="font-size:8.4pt;color:#166534;">No se han registrado faltas ortográficas en la muestra.</p>`;
+
+      const liList = (items, ordered = false) => {
+        if (!Array.isArray(items) || !items.length) {
+          return `<p style="margin:4px 0;font-size:8.3pt;color:#475569;">Sin observaciones adicionales registradas.</p>`;
+        }
+        const tag = ordered ? "ol" : "ul";
+        return `<${tag}>${items.map((x) => `<li>${formatRichText(x)}</li>`).join("")}</${tag}>`;
+      };
+
+      const orig = diagnostico.origen_fallos || {};
+      const origItems = [
+        `<strong>(a) Carencias conceptuales de la materia:</strong> ${formatRichText(orig.conceptuales || "Revisar conceptos básicos con logro inferior al 50 %.")}`,
+        `<strong>(b) Errores procedimentales o matemáticos:</strong> ${formatRichText(orig.procedimentales || "Revisar planteamiento paso a paso, fórmulas, conversiones y unidades.")}`,
+        `<strong>(c) Déficits de expresión, precisión terminológica o justificación científica:</strong> ${formatRichText(orig.expresion || "Reforzar vocabulario científico y argumentación completa en respuestas abiertas.")}`,
+      ];
+
+      const lowStr = stats.audit_low.length ? stats.audit_low.map((x) => `Mod. ${escapeHtml(x.modelo)} ${escapeHtml(x.id)} (${fmtPct(x.pct)} %)`).join(", ") : "Ninguna pregunta por debajo del 30 %.";
+      const highStr = stats.audit_high.length ? stats.audit_high.map((x) => `Mod. ${escapeHtml(x.modelo)} ${escapeHtml(x.id)} (${fmtPct(x.pct)} %)`).join(", ") : "Ninguna pregunta por encima del 95 %.";
+      const blankStr = stats.audit_blank.length ? stats.audit_blank.map((x) => `Mod. ${escapeHtml(x.modelo)} ${escapeHtml(x.id)} (${fmtPct(x.pct_b)} % en blanco)`).join(", ") : "Ninguna pregunta supera el 25 % de omisión.";
+      const auditExtra = Array.isArray(diagnostico.auditoria_y_recomendaciones) ? diagnostico.auditoria_y_recomendaciones.map(formatRichText) : [];
+      const auditItemsHtml = `<ul>
+        <li><strong>Dificultad extrema (&lt; 30 % de logro):</strong> ${lowStr}</li>
+        <li><strong>Facilidad extrema / efecto techo (&gt; 95 % de logro):</strong> ${highStr}</li>
+        <li><strong>Alta tasa de omisión (&gt; 25 % en blanco):</strong> ${blankStr}</li>
+        ${auditExtra.map((x) => `<li>${x}</li>`).join("")}
+      </ul>`;
+
+      const maxQ = Math.max(...Object.values(config.modelos).map((m) => m.preguntas.length));
+      const anexoQThs = Array.from({ length: maxQ }, (_, i) => `<th class="num">P${i + 1}</th>`).join("");
+      const anexoTrs = alumnos.map((a) => {
+        const cls = a.aprobado_final ? "pass-cell" : "fail-cell";
+        const psTds = a.preguntas.map((p) => `<td class="num">${fmtNum(p.nota)}</td>`);
+        while (psTds.length < maxQ) psTds.push(`<td class="num">-</td>`);
+        const oa = a.ortografia;
+        const fTxt = oa.tarifa_diferenciada ? `${oa.n_total} (${oa.n_grafias}G/${oa.n_tildes}T)` : String(oa.n_total);
+        return `
+          <tr>
+            <td class="num"><strong>${escapeHtml(a.num)}</strong></td>
+            <td class="num"><strong>${escapeHtml(a.modelo)}</strong></td>
+            ${psTds.join("")}
+            <td class="num"><strong>${fmtNum(a.nota_base)}</strong></td>
+            <td class="num">${fTxt}</td>
+            <td class="num">−${fmtNum(oa.descuento_final)}</td>
+            <td class="num ${cls}"><strong>${fmtNum(a.nota_final)}</strong></td>
+          </tr>`;
+      }).join("");
+
+      const kpi4Label = stats.t2_modelos.length > 1 ? "Brecha entre Modelos" : "Descuento Ort. Medio";
+      const kpi4Val = stats.t2_modelos.length > 1 ? `${fmtNum(stats.brecha_med)} p` : `−${fmtNum(ort.mean_desc)} p`;
+      const kpi4Sub = stats.t2_modelos.length > 1 ? `Mediana Base: ${escapeHtml(stats.mod_max)} vs ${escapeHtml(stats.mod_min)}` : `Media: ${fmtNum(ort.mean_total)} faltas/alumno`;
+
+      const notasCalHtml = Array.isArray(config.notas_calibracion) && config.notas_calibracion.length
+        ? config.notas_calibracion.map((n) => `<div><strong>Calibración:</strong> ${formatRichText(n)}</div>`).join("")
+        : "";
+
+      return `
+        <div class="doc-root vista-docente">
+          <article class="doc-analytics">
+            <header class="encabezado-apertura">
+              <div class="enc-col-logo">${getLogoHtml()}</div>
+              <div class="enc-col-materia">
+                <div class="enc-asignatura">${meta.nombre}</div>
+                <div class="enc-curso">${meta.curso} · <span class="badge-doc">INFORME ANALÍTICO DOCENTE</span></div>
+              </div>
+              <div class="enc-col-meta">
+                <div class="enc-departamento">${depto}</div>
+                <div class="enc-profesor">${centro} · ${profesor} ${anio}</div>
+              </div>
+            </header>
+
+            <div class="analytics-meta-bar">
+              <div>
+                <div class="student-exam-title">${tituloEx}${fechaSep}</div>
+                <div class="student-sub">${marco}</div>
+              </div>
+              <div class="header-meta">
+                <div><strong>Muestra evaluada:</strong> ${stats.n_tot} exámenes · ${stats.t2_modelos.length} modelo(s)</div>
+                <div><strong>Ortografía:</strong> ${reglaOrtStr}</div>
+                ${notasCalHtml}
+              </div>
+            </div>
+
+            <section class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Media Nota Final</div>
+                <div class="kpi-val">${fmtNum(stats.mean_f)} / ${notaMax}</div>
+                <div class="kpi-sub">Nota Base: ${fmtNum(stats.mean_b)} / ${notaMax}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Mediana Nota Final</div>
+                <div class="kpi-val">${fmtNum(stats.med_f)} / ${notaMax}</div>
+                <div class="kpi-sub">Nota Base: ${fmtNum(stats.med_b)} / ${notaMax}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Tasa de Aprobados</div>
+                <div class="kpi-val">${fmtPct(stats.aprob_f_pct)} %</div>
+                <div class="kpi-sub">${stats.aprob_f} aprobados · ${stats.n_tot - stats.aprob_f} suspensos</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">${kpi4Label}</div>
+                <div class="kpi-val">${kpi4Val}</div>
+                <div class="kpi-sub">${kpi4Sub}</div>
+              </div>
+            </section>
+
+            <h2 class="sec-h2">Tabla 1. Resumen global de la prueba (Nota Base vs. Nota Final)</h2>
+            <div class="two-col">
+              <table class="data-table">
+                <thead><tr><th>Indicador estadístico</th><th class="num">Nota Base</th><th class="num">Nota Final</th></tr></thead>
+                <tbody>${t1Left}</tbody>
+              </table>
+              <table class="data-table">
+                <thead><tr><th>Tramo de calificación</th><th class="num">Nota Base</th><th class="num">Nota Final</th></tr></thead>
+                <tbody>${t1Right}</tbody>
+              </table>
+            </div>
+
+            <h2 class="sec-h2">Tabla 2. Dificultad relativa y resultados por modelo</h2>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th rowspan="2">Modelo</th>
+                  <th rowspan="2" class="num">n</th>
+                  <th colspan="4" style="text-align:center;">Nota Base (sin ortografía)</th>
+                  <th colspan="4" style="text-align:center;">Nota Final (con ortografía)</th>
+                </tr>
+                <tr>
+                  <th class="num">Media</th><th class="num">Mediana</th><th class="num">Desv. típ.</th><th class="num">Aprobados</th>
+                  <th class="num">Media</th><th class="num">Mediana</th><th class="num">Desv. típ.</th><th class="num">Aprobados</th>
+                </tr>
+              </thead>
+              <tbody>${t2Rows}</tbody>
+            </table>
+            ${alertasT2.join("")}
+
+            <h2 class="sec-h2 page-break">Tabla 3. Resultados por pregunta dentro de cada modelo</h2>
+            ${t3Blocks}
+
+            <h2 class="sec-h2 page-break">Tabla 4. Resultados agregados por tipo de pregunta (todos los modelos)</h2>
+            <p style="margin:0 0 6px 0;font-size:8.2pt;color:#475569;">Ordenación de <strong>mayor a menor dificultad</strong> según el porcentaje medio de logro normalizado.</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num" style="width:7%;">Orden</th>
+                  <th style="width:49%;">Tipología canónica de pregunta</th>
+                  <th class="num" style="width:11%;">Ítems (n)</th>
+                  <th style="width:20%;">% Medio de logro</th>
+                  <th class="num" style="width:13%;">% Omisión</th>
+                </tr>
+              </thead>
+              <tbody>${t4Rows}</tbody>
+            </table>
+
+            <h2 class="sec-h2">Tabla 5. Análisis de impacto ortográfico</h2>
+            <div class="two-col">
+              <table class="data-table">
+                <thead><tr><th>Métrica de impacto ortográfico</th><th class="num">Valor</th></tr></thead>
+                <tbody>
+                  <tr><td>Total de faltas únicas contabilizadas</td><td class="num"><strong>${ort.sum_total}</strong></td></tr>
+                  <tr><td>Media / mediana de faltas únicas por alumno</td><td class="num"><strong>${fmtNum(ort.mean_total)}</strong> / ${fmtPct(ort.med_total)}</td></tr>
+                  <tr><td>Desglose medio: grafías / tildes por alumno</td><td class="num"><strong>${fmtNum(ort.mean_grafias)}</strong> grafías / <strong>${fmtNum(ort.mean_tildes)}</strong> tildes</td></tr>
+                  <tr><td>Descuento medio aplicado (global / penalizados)</td><td class="num"><strong>−${fmtNum(ort.mean_desc)} p</strong> / −${fmtNum(ort.mean_desc_pen)} p</td></tr>
+                  <tr><td>Alumnos con penalización ortográfica</td><td class="num"><strong>${ort.n_penalizados}/${stats.n_tot}</strong> (${fmtPct((ort.n_penalizados / stats.n_tot) * 100)} %)</td></tr>
+                  <tr><td>Alumnos en el tope máximo de descuento</td><td class="num">${topeCelda}</td></tr>
+                  <tr><td>Suspenden exclusivamente por ortografía</td><td class="num">${suspCelda}</td></tr>
+                  <tr><td>Cambian de tramo exclusivamente por ortografía</td><td class="num">${tramoCelda}</td></tr>
+                </tbody>
+              </table>
+              <div class="alert-box alert-blue" style="margin:0;">
+                <strong>Criterio aplicado y nota metodológica:</strong><br>${reglaOrtStr}.<br><br>${notaMetOrt}
+              </div>
+            </div>
+            ${rankTableHtml}
+
+            <h2 class="sec-h2 page-break">6. Diagnóstico pedagógico, plan de refuerzo y auditoría del examen</h2>
+            <div class="diag-card">
+              <h3>6.1. Contenidos y competencias prioritarios a reforzar en clase</h3>
+              ${liList(diagnostico.contenidos_prioritarios, true)}
+            </div>
+            <div class="diag-card">
+              <h3>6.2. Diferenciación explícita del origen de los fallos</h3>
+              <ul>${origItems.map((x) => `<li>${x}</li>`).join("")}</ul>
+            </div>
+            <div class="diag-card">
+              <h3>6.3. Auditoría técnica del examen y recomendaciones de intervención</h3>
+              ${auditItemsHtml}
+            </div>
+
+            <h2 class="sec-h2 page-break">Anexo. Tabla de control verificado del grupo completo (n = ${stats.n_tot})</h2>
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th class="num">Ex.</th><th class="num">Mod.</th>
+                  ${anexoQThs}
+                  <th class="num">Nota Base</th><th class="num">Faltas</th><th class="num">Desc.</th><th class="num">Nota Final</th>
+                </tr>
+              </thead>
+              <tbody>${anexoTrs}</tbody>
+            </table>
+          </article>
+        </div>`;
+    }
+
+    // =========================================================================
+    // CSS DE MAQUETACIÓN PAGED.JS (A4 DÚPLEX ALUMNADO / A4 DOCENTE)
+    // =========================================================================
+    function buildDocumentCss(config, viewMode, duplex) {
+      const tip = config.tipografia || {};
+      const fuente = String(tip.fuente || "Roboto Mono").trim().replace(/['";{}]/g, "") || "Roboto Mono";
+      const tamanoAlumno = Number(tip.tamano_pt ?? 9.5);
+      const interlineadoAlumno = Number(tip.interlineado ?? 1.38);
+      const licencia = String(config.licencia || "CC BY-NC-SA 4.0").replace(/"/g, '\\"');
+      const isDocente = viewMode === "docente";
+      const studentBreak = duplex ? "break-before: right;" : "break-before: page;";
+
+      return `
+        @page {
+          size: A4 portrait;
+          margin-top: 8mm;
+          margin-bottom: 14mm;
+          margin-left: 10mm;
+          margin-right: 8mm;
+          @bottom-left {
+            content: "${licencia} · ${isDocente ? "INFORME ANALÍTICO DOCENTE" : "INFORME INDIVIDUAL ALUMNADO"}";
+            font-family: 'Roboto Mono', monospace;
+            font-size: 8pt;
+            color: #000000;
+            border-top: 0.9pt solid #000000;
+            vertical-align: top;
+            padding-top: 1.5mm;
+            margin-bottom: 6mm;
+          }
+          @bottom-center {
+            content: "";
+            border-top: 0.9pt solid #000000;
+            margin-bottom: 6mm;
+          }
+          @bottom-right {
+            content: " ";
+            font-family: 'Roboto Mono', monospace;
+            font-size: 8pt;
+            color: #000000;
+            border-top: 0.9pt solid #000000;
+            vertical-align: top;
+            padding-top: 1.5mm;
+            margin-bottom: 6mm;
+          }
+        }
+        @page :blank {
+          @bottom-left { content: none; border-top: none; }
+          @bottom-center { content: none; border-top: none; }
+          @bottom-right { content: none; border-top: none; }
+        }
+        ${!isDocente && duplex ? `@page :right { margin-left: 10mm; margin-right: 8mm; } @page :left { margin-left: 8mm; margin-right: 10mm; }` : ""}
+
+        .doc-root {
+          font-family: '${fuente}', 'Roboto Mono', monospace;
+          color: #1f2937;
+        }
+        .doc-root * { box-sizing: border-box; }
+        .doc-root p { margin: 0; padding: 0; }
+        .doc-root sup, .doc-root sub { font-size: 0.72em; line-height: 0; }
+
+        .vista-alumno { font-size: ${tamanoAlumno}pt; line-height: ${interlineadoAlumno}; }
+        .vista-docente { font-size: 8.6pt; line-height: 1.38; }
+
+        .student-report { ${studentBreak} }
+        .student-report:first-child { break-before: auto; }
+
+        .encabezado-apertura {
+          display: table;
+          width: 100%;
+          border-bottom: 1.2pt solid #1f5f4a;
+          padding-bottom: 1.8mm;
+          margin-bottom: 2.5mm;
+        }
+        .enc-col-logo { display: table-cell; vertical-align: middle; width: 10%; padding-right: 2mm; }
+        .enc-col-logo img { height: 14mm; width: auto; display: block; }
+        .enc-col-materia { display: table-cell; vertical-align: middle; text-align: center; width: 45%; }
+        .enc-asignatura { font-family: 'Courgette', cursive; font-size: 15.5pt; font-weight: 700; color: #32544c; line-height: 1.1; }
+        .enc-curso { font-family: Arial, sans-serif; font-size: 10pt; font-weight: 700; color: #bf4f14; margin-top: 0.5mm; }
+        .badge-doc { color: #1f5f4a; font-weight: 700; }
+        .enc-col-meta { display: table-cell; vertical-align: middle; text-align: right; width: 45%; }
+        .enc-departamento { font-family: 'Roboto Mono', monospace; font-size: 9.5pt; font-weight: 700; font-style: italic; text-transform: uppercase; color: #275317; }
+        .enc-profesor { font-family: Arial, sans-serif; font-size: 9pt; color: #000000; margin-top: 0.6mm; }
+
+        /* Vista Alumnado */
+        .student-banner {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          background: #f8fafc;
+          border: 0.8pt solid #cbd5e1;
+          border-radius: 4px;
+          padding: 2mm 3mm;
+          margin-bottom: 2.5mm;
+        }
+        .student-exam-title { font-weight: 700; font-size: 1.05em; color: #111827; }
+        .student-sub { font-size: 0.85em; color: #64748b; }
+        .student-pills { text-align: right; flex-shrink: 0; }
+        .meta-pill {
+          background: #e5edf5; color: #1e3a5f; padding: 2px 8px; border-radius: 4px;
+          font-size: 0.88em; display: inline-block; margin-bottom: 3px;
+        }
+        .grade-pill {
+          padding: 3px 9px; border-radius: 4px; font-size: 0.92em; font-weight: 700; display: block;
+        }
+        .badge-pass { background: #dcfce7; color: #166534; border: 0.8pt solid #86efac; }
+        .badge-fail { background: #fee2e2; color: #991b1b; border: 0.8pt solid #fca5a5; }
+
+        .sec-title {
+          font-size: 1.02em; color: #1f5f4a; border-left: 3pt solid #1f5f4a;
+          padding-left: 6px; margin: 2.5mm 0 1.8mm 0; break-after: avoid;
+        }
+        .pregunta-card {
+          border: 0.7pt solid #cbd5e1; border-radius: 4px; padding: 2mm 2.5mm; margin-bottom: 2mm;
+          break-inside: avoid; page-break-inside: avoid;
+        }
+        .pregunta-head {
+          display: flex; justify-content: space-between; align-items: baseline;
+          border-bottom: 0.6pt solid #e2e8f0; padding-bottom: 1mm; margin-bottom: 1.2mm; gap: 6px;
+        }
+        .pregunta-title { font-weight: 700; color: #111827; }
+        .pregunta-score {
+          font-weight: 700; color: #1f5f4a; background: #eef7f4; padding: 1px 6px;
+          border-radius: 3px; white-space: nowrap; font-size: 0.92em;
+        }
+        .transcripcion { font-size: 0.93em; color: #374151; margin-bottom: 1mm; }
+        .correccion { font-size: 0.95em; color: #111827; }
+        .falto-box {
+          margin-top: 1.2mm; padding: 1.2mm 2mm; background: #fffbeb;
+          border-left: 2.5pt solid #d97706; font-size: 0.92em; color: #78350f;
+        }
+        .math-block { text-align: center; margin: 1.5mm 0; }
+        .bottom-grid { margin-top: 2mm; break-inside: avoid; page-break-inside: avoid; }
+        .ortografia-box, .verificacion-box {
+          border: 0.7pt solid #cbd5e1; border-radius: 4px; padding: 2mm 2.5mm;
+          margin-bottom: 2mm; background: #f8fafc; break-inside: avoid; page-break-inside: avoid;
+        }
+        .ort-list { margin: 1mm 0 1mm 16px; padding: 0; columns: 2; font-size: 0.92em; }
+        .ort-list li { margin-bottom: 0.8mm; }
+        .ort-clean { margin: 1mm 0; font-size: 0.93em; color: #166534; font-weight: 600; }
+        .ort-note { margin-top: 1mm; font-size: 0.86em; color: #475569; }
+        .verif-table { width: 100%; border-collapse: collapse; font-size: 0.91em; margin-top: 1mm; }
+        .verif-table th, .verif-table td {
+          border: 0.7pt solid #cbd5e1; padding: 1.2mm 2mm; text-align: left; vertical-align: top;
+        }
+        .verif-table th { width: 28%; background: #e2e8f0; color: #1e293b; font-weight: 700; }
+        .verif-table .final-row th, .verif-table .final-row td {
+          background: #1f5f4a; color: #ffffff; font-size: 1.02em;
+        }
+        code {
+          font-family: 'Roboto Mono', monospace; background: #f1f5f9;
+          padding: 0 3px; border-radius: 2px; font-size: 0.92em;
+        }
+
+        /* Vista Docente (Analítica) */
+        .analytics-meta-bar {
+          display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+          margin-bottom: 3mm;
+        }
+        .header-meta {
+          text-align: right; font-size: 0.88em; color: #334155; background: #f1f5f9;
+          padding: 1.5mm 2.5mm; border-radius: 4px; border-left: 2.5pt solid #1f5f4a;
+        }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin-bottom: 3mm; break-inside: avoid; }
+        .kpi-card {
+          background: #f8fafc; border: 0.7pt solid #cbd5e1; border-top: 2.5pt solid #1f5f4a;
+          border-radius: 4px; padding: 2mm; text-align: center;
+        }
+        .kpi-label { font-size: 0.82em; color: #475569; text-transform: uppercase; font-weight: 700; }
+        .kpi-val { font-size: 1.45em; font-weight: 700; color: #163d30; margin: 0.8mm 0; }
+        .kpi-sub { font-size: 0.82em; color: #64748b; }
+
+        h2.sec-h2 {
+          font-size: 1.15em; color: #163d30; border-left: 3.5pt solid #1f5f4a;
+          padding-left: 7px; margin: 3.5mm 0 2mm 0; break-after: avoid; page-break-after: avoid;
+        }
+        h3.sub-h3 {
+          font-size: 1em; color: #1e3a5f; margin: 2.5mm 0 1.2mm 0; break-after: avoid; page-break-after: avoid;
+        }
+        .data-table {
+          width: 100%; border-collapse: collapse; margin-bottom: 2.5mm; font-size: 0.90em;
+        }
+        .data-table.compact { font-size: 0.85em; }
+        .data-table th, .data-table td {
+          border: 0.6pt solid #cbd5e1; padding: 1.1mm 1.5mm; text-align: left; vertical-align: middle;
+          word-wrap: break-word; overflow-wrap: break-word;
+        }
+        .data-table thead th { background: #1f5f4a; color: #ffffff; font-weight: 700; }
+        .data-table tbody tr:nth-child(even) { background: #f8fafc; }
+        .data-table tr { break-inside: avoid; page-break-inside: avoid; }
+        .data-table th.num, .data-table td.num { text-align: right; white-space: nowrap; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; break-inside: avoid; }
+
+        .alert-box {
+          border-radius: 4px; padding: 2mm 2.5mm; margin: 2mm 0 2.5mm 0; font-size: 0.92em;
+          break-inside: avoid; page-break-inside: avoid;
+        }
+        .alert-red { background: #fef2f2; border: 0.7pt solid #fecaca; border-left: 3.5pt solid #dc2626; color: #7f1d1d; }
+        .alert-amber { background: #fffbeb; border: 0.7pt solid #fde68a; border-left: 3.5pt solid #d97706; color: #78350f; }
+        .alert-blue { background: #eef7f4; border: 0.7pt solid #b7dfd1; border-left: 3.5pt solid #1f5f4a; color: #144333; }
+
+        .bar-wrap {
+          position: relative; background: #e2e8f0; border-radius: 3px; height: 14px;
+          width: 100%; min-width: 66px; overflow: hidden;
+        }
+        .bar-fill { height: 100%; border-radius: 3px; }
+        .bar-wrap span {
+          position: absolute; right: 4px; top: 0; line-height: 14px; font-size: 0.84em;
+          font-weight: 700; color: #0f172a; text-shadow: 0 0 3px rgba(255,255,255,0.95);
+        }
+        .tag-warn { background: #fef3c7; color: #92400e; font-size: 0.8em; padding: 1px 4px; border-radius: 3px; font-weight: 700; margin-left: 3px; }
+        .pill-red { background: #fee2e2; color: #991b1b; font-size: 0.78em; padding: 1px 4px; border-radius: 3px; font-weight: 700; display: inline-block; }
+        .pill-green { background: #dcfce7; color: #166534; font-size: 0.78em; padding: 1px 4px; border-radius: 3px; font-weight: 700; display: inline-block; }
+        .pill-amber { background: #fef3c7; color: #92400e; font-size: 0.78em; padding: 1px 4px; border-radius: 3px; font-weight: 700; display: inline-block; }
+        .pill-blue { background: #dbeafe; color: #1e40af; font-size: 0.82em; padding: 1px 5px; border-radius: 3px; font-weight: 700; }
+        .pill-gray { background: #e2e8f0; color: #334155; font-size: 0.82em; padding: 1px 5px; border-radius: 3px; font-weight: 700; }
+        .pass-cell { background: #dcfce7 !important; color: #166534; }
+        .fail-cell { background: #fee2e2 !important; color: #991b1b; }
+        .diag-card {
+          border: 0.7pt solid #cbd5e1; border-radius: 5px; padding: 2.5mm 3mm;
+          margin-bottom: 2.5mm; background: #f8fafc; break-inside: avoid; page-break-inside: avoid;
+        }
+        .diag-card h3 { margin: 0 0 1.2mm 0; font-size: 1em; color: #163d30; }
+        .diag-card ul, .diag-card ol { margin: 1mm 0 0 18px; padding: 0; }
+        .diag-card li { margin-bottom: 1mm; }
+        .page-break { break-before: page; page-break-before: always; }
+      `;
+    }
+
+    // =========================================================================
+    // RENDERIZADO PRINCIPAL Y PAGINACIÓN
+    // =========================================================================
+    async function renderDocument() {
+      if (!rawData) return;
+      btnPrint.disabled = true;
+      previewContainer.innerHTML = "";
+
+      try {
+        enrichedCache = validateAndEnrich(rawData);
+        const { config, alumnos, diagnostico, stats, warnings } = enrichedCache;
+
+        let alumnosToRender = alumnos;
+        if (currentView === "alumno") {
+          const desde = inpDesde.value !== "" ? Number(inpDesde.value) : null;
+          const hasta = inpHasta.value !== "" ? Number(inpHasta.value) : null;
+          alumnosToRender = alumnos.filter((a) => {
+            const n = Number(a.num);
+            if (Number.isNaN(n)) return true;
+            if (desde !== null && n < desde) return false;
+            if (hasta !== null && n > hasta) return false;
+            return true;
+          });
+          if (!alumnosToRender.length) {
+            throw new Error("El rango 'Desde / Hasta' no coincide con ningún número de examen.");
+          }
+        }
+
+        const duplex = currentView === "alumno" && chkDuplex.checked;
+        const rootHtml = currentView === "alumno"
+          ? renderStudentReportsHtml(config, alumnosToRender)
+          : renderTeacherAnalyticsHtml(config, alumnos, stats, diagnostico);
+        const cssText = buildDocumentCss(config, currentView, duplex);
+
+        showStatus("Cargando tipografía y maquetando páginas A4...", "ok");
+        await ensureGoogleFontLoaded((config.tipografia && config.tipografia.fuente) || "Roboto Mono");
+        const paged = new window.Paged.Previewer();
+        await paged.preview(rootHtml, [{ "corrector.css": cssText }], previewContainer);
+
+        const allPages = Array.from(previewContainer.querySelectorAll(".pagedjs_page"));
+        if (currentView === "alumno") {
+          // Numeración 1 / N independiente por cada alumno (excluye caras traseras en blanco)
+          const groups = [];
+          let currentGroup = [];
+          for (const page of allPages) {
+            if (page.classList.contains("pagedjs_blank_page")) continue;
+            if (page.querySelector(".encabezado-apertura") && currentGroup.length > 0) {
+              groups.push(currentGroup);
+              currentGroup = [];
+            }
+            currentGroup.push(page);
+          }
+          if (currentGroup.length > 0) groups.push(currentGroup);
+          for (const group of groups) {
+            const total = group.length;
+            group.forEach((page, idx) => {
+              const box = page.querySelector(".pagedjs_margin-bottom-right .pagedjs_margin-content");
+              if (box) box.textContent = `${idx + 1} / ${total}`;
+            });
+          }
+        } else {
+          const nonBlank = allPages.filter((p) => !p.classList.contains("pagedjs_blank_page"));
+          const total = nonBlank.length;
+          nonBlank.forEach((page, idx) => {
+            const box = page.querySelector(".pagedjs_margin-bottom-right .pagedjs_margin-content");
+            if (box) box.textContent = `${idx + 1} / ${total}`;
+          });
+        }
+
+        const viewLabel = currentView === "alumno"
+          ? `Informes Individuales (${alumnosToRender.length} de ${alumnos.length} alumnos${duplex ? ", dúplex A4" : ""})`
+          : `Informe Analítico Docente (5 tablas, n = ${alumnos.length})`;
+        let msg = `${viewLabel}: ${allPages.length} página(s) totales · Media Final ${fmtNum(stats.mean_f)} · Aprobados ${stats.aprob_f}/${stats.n_tot} (${fmtPct(stats.aprob_f_pct)} %).`;
+        if (warnings.length) {
+          msg += `\nAvisos de auditoría (${warnings.length}):\n- ${warnings.join("\n- ")}`;
+          showStatus(msg, "warn");
+        } else {
+          showStatus(msg, "ok");
+        }
+
+        btnPrint.disabled = false;
+        btnToggleEditor.disabled = false;
+        btnExportCsv.disabled = false;
+        btnDownloadJson.disabled = false;
+        refreshEditorPanel();
+      } catch (err) {
+        showStatus(`Error al procesar las correcciones:\n${err?.message || String(err)}`, "error");
+      }
+    }
+
+    // =========================================================================
+    // CARGA Y FUSIÓN INTELIGENTE DE LOTES (UNIFICADO O MODULAR LEGACY)
+    // =========================================================================
+    async function handleFiles(fileList) {
+      const jsonFiles = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".json"));
+      if (!jsonFiles.length) {
+        showStatus("No se ha detectado ningún archivo .json.", "error");
+        return;
+      }
+      jsonFiles.sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+      try {
+        const merged = { schema_version: "2.0", config: null, alumnos: [], diagnostico: {} };
+
+        for (const f of jsonFiles) {
+          const parsed = JSON.parse(await f.text());
+
+          if (Array.isArray(parsed)) {
+            // Legacy bloque_*.json (lista directa de alumnos)
+            merged.alumnos.push(...parsed);
+          } else if (parsed && typeof parsed === "object") {
+            if ("config" in parsed || "alumnos" in parsed) {
+              // Formato unificado correcciones.json (o lote parcial)
+              if (parsed.config) {
+                if (!merged.config) {
+                  merged.config = structuredClone(parsed.config);
+                } else if (parsed.config.modelos) {
+                  merged.config.modelos = { ...(merged.config.modelos || {}), ...parsed.config.modelos };
+                }
+              }
+              if (Array.isArray(parsed.alumnos)) {
+                merged.alumnos.push(...parsed.alumnos);
+              }
+              if (parsed.diagnostico && typeof parsed.diagnostico === "object") {
+                merged.diagnostico = mergeDiagnostico(merged.diagnostico, parsed.diagnostico);
+              }
+            } else if ("modelos" in parsed && "config_ortografia" in parsed) {
+              // Legacy config_examen.json
+              merged.config = structuredClone(parsed);
+            } else if ("errores_predominantes" in parsed || "contenidos_prioritarios" in parsed || "origen_fallos" in parsed) {
+              // Legacy diagnostico_docente.json
+              merged.diagnostico = mergeDiagnostico(merged.diagnostico, parsed);
+            }
+          }
+        }
+
+        if (!merged.config) {
+          throw new Error("Falta la configuración del examen ('config' dentro de correcciones.json o archivo config_examen.json).");
+        }
+        rawData = merged;
+        if (rawData.config.doble_cara === false) chkDuplex.checked = false;
+        await renderDocument();
+      } catch (err) {
+        showStatus(`Error al leer o fusionar archivos JSON: ${err?.message || String(err)}`, "error");
+      }
+    }
+
+    function mergeDiagnostico(base, incoming) {
+      const out = structuredClone(base || {});
+      if (incoming.errores_predominantes) {
+        out.errores_predominantes = out.errores_predominantes || {};
+        for (const [m, mapQ] of Object.entries(incoming.errores_predominantes)) {
+          out.errores_predominantes[m] = { ...(out.errores_predominantes[m] || {}), ...mapQ };
+        }
+      }
+      if (incoming.nota_metodologica_ortografia) out.nota_metodologica_ortografia = incoming.nota_metodologica_ortografia;
+      if (Array.isArray(incoming.contenidos_prioritarios) && incoming.contenidos_prioritarios.length) {
+        out.contenidos_prioritarios = [...incoming.contenidos_prioritarios];
+      }
+      if (incoming.origen_fallos) {
+        out.origen_fallos = { ...(out.origen_fallos || {}), ...incoming.origen_fallos };
+      }
+      if (Array.isArray(incoming.auditoria_y_recomendaciones) && incoming.auditoria_y_recomendaciones.length) {
+        out.auditoria_y_recomendaciones = [...incoming.auditoria_y_recomendaciones];
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN A CSV (UTF-8 BOM, SEPARADOR ;)
+    // =========================================================================
+    function exportCsv() {
+      if (!enrichedCache) return;
+      const { config, alumnos } = enrichedCache;
+      const maxQ = Math.max(...Object.values(config.modelos).map((m) => m.preguntas.length));
+      const headers = ["N_Examen", "Modelo"];
+      for (let i = 1; i <= maxQ; i++) headers.push(`P${i}`);
+      headers.push("Nota_Base", "Faltas_Unicas", "Grafias", "Tildes", "Descuento_Ortografia", "Nota_Final", "Estado", "Tramo");
+
+      const csvCell = (val) => {
+        const s = String(val ?? "").replace(/"/g, '""');
+        return /[;"\n]/.test(s) ? `"${s}"` : s;
+      };
+
+      const rows = [headers.map(csvCell).join(";")];
+      for (const a of alumnos) {
+        const qCols = a.preguntas.map((p) => fmtNum(p.nota));
+        while (qCols.length < maxQ) qCols.push("");
+        const oa = a.ortografia;
+        rows.push([
+          a.num,
+          a.modelo,
+          ...qCols,
+          fmtNum(a.nota_base),
+          oa.n_total,
+          oa.n_grafias,
+          oa.n_tildes,
+          fmtNum(oa.descuento_final),
+          fmtNum(a.nota_final),
+          a.aprobado_final ? "APROBADO" : "SUSPENSO",
+          a.tramo_final,
+        ].map(csvCell).join(";"));
+      }
+
+      const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `calificaciones_${resolveCodigoAsig(config)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // EDITOR VISUAL + JSON AVANZADO
+    // =========================================================================
+    const editorPanel = document.getElementById("editor-panel");
+    const edBody = document.getElementById("ed-body");
+    const edVisualPane = document.getElementById("ed-visual-pane");
+    const edRawPane = document.getElementById("ed-raw-pane");
+    const rawJsonTextarea = document.getElementById("raw-json-textarea");
+    const edTabVisual = document.getElementById("ed-tab-visual");
+    const edTabRaw = document.getElementById("ed-tab-raw");
+
+    let editorTab = "visual";      // "visual" | "raw"
+    let visualSection = "alumnos"; // "alumnos" | "diagnostico"
+    let selectedStudentIdx = 0;
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "className") node.className = v;
+        else if (k === "textContent") node.textContent = v;
+        else if (k === "value") node.value = v;
+        else if (k === "checked") node.checked = Boolean(v);
+        else if (k.startsWith("on") && typeof v === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), v);
+        } else {
+          node.setAttribute(k, v);
+        }
+      }
+      for (const child of children) {
+        if (typeof child === "string") node.appendChild(document.createTextNode(child));
+        else if (child) node.appendChild(child);
+      }
+      return node;
+    }
+
+    function updateLiveStudentBadge(badgeEl, al, cfgOrt) {
+      const base = round2((al.preguntas || []).reduce((acc, p) => acc + Number(p.nota || 0), 0));
+      const ort = calcularOrtografia(al.faltas || [], cfgOrt);
+      const fin = round2(Math.max(0, base - ort.descuento_final));
+      badgeEl.textContent = `Base: ${fmtNum(base)} | Faltas: ${ort.n_total} (−${fmtNum(ort.descuento_final)}) | Final: ${fmtNum(fin)} (${fin >= 5 ? "APROBADO" : "SUSPENSO"})`;
+      badgeEl.className = fin >= 5 ? "ed-live-grade" : "ed-live-grade fail";
+    }
+
+    function renderVisualEditor() {
+      if (!rawData || !rawData.config) return;
+      const prevScroll = edBody.scrollTop;
+      edVisualPane.innerHTML = "";
+
+      const cfg = rawData.config;
+      if (!cfg.tipografia) cfg.tipografia = { fuente: "Roboto Mono", tamano_pt: 9.5, interlineado: 1.38 };
+      if (!cfg.config_ortografia) {
+        cfg.config_ortografia = { faltas_exentas: 2, penalizacion_grafia: 0.1, penalizacion_tilde: 0.1, tope_ortografia: 1.0, prioridad_exencion: "favorable_alumno" };
+      }
+      const cfgOrt = cfg.config_ortografia;
+      const metaAsig = ASIGNATURAS_META[resolveCodigoAsig(cfg)];
+
+      // 1. Metadatos y tipografía
+      edVisualPane.appendChild(el("div", { className: "ed-section-title", textContent: "1. Datos de la prueba y tipografía" }));
+      edVisualPane.appendChild(el("div", { className: "ed-meta-grid" }, [
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Título del examen" }),
+          el("input", { type: "text", value: cfg.titulo_examen || "", onInput: (e) => { cfg.titulo_examen = e.target.value; } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Centro" }),
+          el("input", { type: "text", value: cfg.centro || "IES Profesor Julio Pérez", onInput: (e) => { cfg.centro = e.target.value; } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Departamento" }),
+          el("input", { type: "text", value: cfg.departamento || metaAsig.departamento, onInput: (e) => { cfg.departamento = e.target.value; } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Profesor/a" }),
+          el("input", { type: "text", value: cfg.profesor || "Luis Ángel Marqués Calvo", onInput: (e) => { cfg.profesor = e.target.value; } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Fecha" }),
+          el("input", { type: "text", value: cfg.fecha || "", onInput: (e) => { cfg.fecha = e.target.value; } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Fuente del cuerpo (Google Fonts / sistema)" }),
+          el("input", {
+            type: "text",
+            list: "ed-font-presets-corr",
+            value: cfg.tipografia.fuente || "Roboto Mono",
+            onInput: (e) => { cfg.tipografia.fuente = e.target.value.trim() || "Roboto Mono"; }
+          }),
+          el("datalist", { id: "ed-font-presets-corr" }, FONT_PRESETS.map((f) => el("option", { value: f })))
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Letra Alumnado (pt)" }),
+          el("input", {
+            type: "number", step: "0.5", min: "8", max: "14",
+            value: cfg.tipografia.tamano_pt ?? 9.5,
+            onInput: (e) => { cfg.tipografia.tamano_pt = Number(e.target.value) || 9.5; }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Interlineado Alumnado" }),
+          el("input", {
+            type: "number", step: "0.05", min: "1.1", max: "1.9",
+            value: cfg.tipografia.interlineado ?? 1.38,
+            onInput: (e) => { cfg.tipografia.interlineado = Number(e.target.value) || 1.38; }
+          })
+        ])
+      ]));
+
+      // 2. Reglas ortográficas en vivo
+      edVisualPane.appendChild(el("div", { className: "ed-section-title", textContent: "2. Reglas ortográficas (recalculan todo el grupo al aplicar)" }));
+      const liveBadgeRef = { el: null, al: null };
+      const recalcLive = () => {
+        if (liveBadgeRef.el && liveBadgeRef.al) updateLiveStudentBadge(liveBadgeRef.el, liveBadgeRef.al, cfgOrt);
+      };
+      const prioSelect = el("select", {
+        onChange: (e) => { cfgOrt.prioridad_exencion = e.target.value; recalcLive(); }
+      }, [
+        ["favorable_alumno", "Favorable al alumno (defecto)"],
+        ["grafias_primero", "Eximir grafías primero"],
+        ["tildes_primero", "Eximir tildes primero"],
+      ].map(([val, lbl]) => {
+        const opt = el("option", { value: val, textContent: lbl });
+        if ((cfgOrt.prioridad_exencion || "favorable_alumno") === val) opt.selected = true;
+        return opt;
+      }));
+
+      edVisualPane.appendChild(el("div", { className: "ed-meta-grid" }, [
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Faltas exentas" }),
+          el("input", { type: "number", min: "0", max: "20", value: cfgOrt.faltas_exentas ?? 2, onInput: (e) => { cfgOrt.faltas_exentas = parseInt(e.target.value || "0", 10); recalcLive(); } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Penalización grafía (p)" }),
+          el("input", { type: "number", step: "0.05", min: "0", max: "2", value: cfgOrt.penalizacion_grafia ?? 0.1, onInput: (e) => { cfgOrt.penalizacion_grafia = Number(e.target.value || 0); recalcLive(); } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Penalización tilde (p)" }),
+          el("input", { type: "number", step: "0.05", min: "0", max: "2", value: cfgOrt.penalizacion_tilde ?? cfgOrt.penalizacion_grafia ?? 0.1, onInput: (e) => { cfgOrt.penalizacion_tilde = Number(e.target.value || 0); recalcLive(); } })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Tope máximo (vacío = sin tope)" }),
+          el("input", {
+            type: "number", step: "0.1", min: "0", max: "10", placeholder: "Sin tope",
+            value: (cfgOrt.tope_ortografia === null || cfgOrt.tope_ortografia === "sin_tope") ? "" : (cfgOrt.tope_ortografia ?? 1.0),
+            onInput: (e) => { cfgOrt.tope_ortografia = e.target.value === "" ? null : Number(e.target.value); recalcLive(); }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Prioridad exención (si tarifa dif.)" }),
+          prioSelect
+        ])
+      ]));
+
+      // 3. Sub-navegación Alumnado vs Diagnóstico Docente
+      edVisualPane.appendChild(el("div", { className: "ed-subtabs" }, [
+        el("button", {
+          type: "button",
+          className: visualSection === "alumnos" ? "ed-subtab-btn active" : "ed-subtab-btn",
+          textContent: `3A. Alumnado (${(rawData.alumnos || []).length})`,
+          onClick: () => { visualSection = "alumnos"; renderVisualEditor(); }
+        }),
+        el("button", {
+          type: "button",
+          className: visualSection === "diagnostico" ? "ed-subtab-btn active" : "ed-subtab-btn",
+          textContent: "3B. Diagnóstico docente (Tabla 3 y Sección 6)",
+          onClick: () => { visualSection = "diagnostico"; renderVisualEditor(); }
+        })
+      ]));
+
+      if (visualSection === "alumnos") {
+        const alumnos = rawData.alumnos || [];
+        if (selectedStudentIdx >= alumnos.length) selectedStudentIdx = 0;
+        const al = alumnos[selectedStudentIdx];
+        if (!al) return;
+
+        const liveBadge = el("div", { className: "ed-live-grade" });
+        liveBadgeRef.el = liveBadge;
+        liveBadgeRef.al = al;
+        updateLiveStudentBadge(liveBadge, al, cfgOrt);
+
+        const pills = el("div", { className: "ed-student-pills" }, alumnos.map((stu, idx) =>
+          el("button", {
+            type: "button",
+            className: idx === selectedStudentIdx ? "ed-stu-pill active" : "ed-stu-pill",
+            textContent: `Ex. ${stu.num} (${stu.modelo})`,
+            onClick: () => { selectedStudentIdx = idx; renderVisualEditor(); }
+          })
+        ));
+        edVisualPane.appendChild(el("div", { className: "ed-student-bar" }, [pills, liveBadge]));
+
+        const modDef = (cfg.modelos && cfg.modelos[al.modelo]) ? cfg.modelos[al.modelo].preguntas : [];
+        const modById = new Map(modDef.map((m) => [m.id, m]));
+
+        (al.preguntas || []).forEach((pq) => {
+          const mp = modById.get(pq.id) || { titulo: pq.id, max: 10, tipo: "" };
+          const card = el("div", { className: "ed-q-card" });
+
+          const notaInp = el("input", {
+            type: "number", step: "0.05", min: "0", max: String(mp.max),
+            value: pq.nota,
+            onInput: (e) => {
+              pq.nota = Number(e.target.value || 0);
+              if (pq.nota > 0) { pq.en_blanco = false; blankChk.checked = false; }
+              updateLiveStudentBadge(liveBadge, al, cfgOrt);
+            }
+          });
+          const blankChk = el("input", {
+            type: "checkbox",
+            checked: Boolean(pq.en_blanco),
+            onChange: (e) => {
+              pq.en_blanco = e.target.checked;
+              if (pq.en_blanco) { pq.nota = 0; notaInp.value = 0; }
+              updateLiveStudentBadge(liveBadge, al, cfgOrt);
+            }
+          });
+
+          card.appendChild(el("div", { className: "ed-q-head" }, [
+            el("span", { className: "ed-q-title", textContent: `${pq.id}. ${mp.titulo} (máx. ${fmtNum(mp.max)} p)` }),
+            el("div", { className: "ed-pts-box" }, [
+              "Nota:", notaInp,
+              el("label", { style: "display:inline-flex;align-items:center;gap:4px;cursor:pointer;" }, [blankChk, "En blanco"])
+            ])
+          ]));
+
+          card.appendChild(el("div", { className: "ed-field", style: "margin-bottom:6px;" }, [
+            el("label", { textContent: "Subapartados (opcional, p. ej. 1a: 1,00; 1b: 0,75)" }),
+            el("input", { type: "text", value: pq.subapartados || "", onInput: (e) => { pq.subapartados = e.target.value; } })
+          ]));
+          card.appendChild(el("div", { className: "ed-field", style: "margin-bottom:6px;" }, [
+            el("label", { textContent: "Transcripción literal del alumno" }),
+            el("textarea", { rows: "2", value: pq.transcripcion || "", onInput: (e) => { pq.transcripcion = e.target.value; } })
+          ]));
+          card.appendChild(el("div", { className: "ed-field", style: "margin-bottom:6px;" }, [
+            el("label", { textContent: "Corrección (en segunda persona)" }),
+            el("textarea", { rows: "2", value: pq.correccion || "", onInput: (e) => { pq.correccion = e.target.value; } })
+          ]));
+          card.appendChild(el("div", { className: "ed-field" }, [
+            el("label", { textContent: "Lo que faltó incluir (obligatorio en preguntas abiertas incompletas)" }),
+            el("textarea", { rows: "2", value: pq.falto || "", onInput: (e) => { pq.falto = e.target.value; } })
+          ]));
+
+          edVisualPane.appendChild(card);
+        });
+
+        // Faltas de ortografía del alumno
+        const faltasBox = el("div", { className: "ed-subbox" });
+        faltasBox.appendChild(el("div", { className: "ed-subbox-title" }, [
+          el("span", { textContent: `Faltas únicas de ortografía del Examen N.º ${al.num}` }),
+          el("button", {
+            type: "button", className: "ed-mini-btn", textContent: "+ Añadir falta",
+            onClick: () => {
+              if (!Array.isArray(al.faltas)) al.faltas = [];
+              al.faltas.push({ error: "", correcta: "", tipo: "grafia", ubicacion: "", es_cientifica: false });
+              renderVisualEditor();
+            }
+          })
+        ]));
+
+        (al.faltas || []).forEach((fl, fIdx) => {
+          const tipoSel = el("select", {
+            style: "padding:5px;border:1px solid var(--border);border-radius:4px;font-size:0.82rem;",
+            onChange: (e) => { fl.tipo = e.target.value; updateLiveStudentBadge(liveBadge, al, cfgOrt); }
+          }, [
+            el("option", { value: "grafia", textContent: "grafía" }),
+            el("option", { value: "tilde", textContent: "tilde" }),
+          ]);
+          tipoSel.value = fl.tipo === "tilde" ? "tilde" : "grafia";
+
+          faltasBox.appendChild(el("div", { className: "ed-row-inline" }, [
+            el("input", {
+              type: "text", placeholder: "Error manuscrito",
+              style: "flex:1;min-width:110px;padding:5px 7px;border:1px solid var(--border);border-radius:4px;font-size:0.82rem;",
+              value: fl.error || "", onInput: (e) => { fl.error = e.target.value; }
+            }),
+            el("span", { textContent: "→" }),
+            el("input", {
+              type: "text", placeholder: "Forma correcta",
+              style: "flex:1;min-width:110px;padding:5px 7px;border:1px solid var(--border);border-radius:4px;font-size:0.82rem;",
+              value: fl.correcta || "", onInput: (e) => { fl.correcta = e.target.value; }
+            }),
+            tipoSel,
+            el("input", {
+              type: "text", placeholder: "Ubic. (P1a)",
+              style: "width:78px;padding:5px;border:1px solid var(--border);border-radius:4px;font-size:0.82rem;",
+              value: fl.ubicacion || "", onInput: (e) => { fl.ubicacion = e.target.value; }
+            }),
+            el("label", { style: "font-size:0.79rem;display:inline-flex;align-items:center;gap:3px;" }, [
+              el("input", { type: "checkbox", checked: Boolean(fl.es_cientifica), onChange: (e) => { fl.es_cientifica = e.target.checked; } }),
+              "Científ."
+            ]),
+            el("button", {
+              type: "button", className: "ed-mini-btn danger", textContent: "×",
+              onClick: () => { al.faltas.splice(fIdx, 1); renderVisualEditor(); }
+            })
+          ]));
+        });
+
+        faltasBox.appendChild(el("div", { className: "ed-field", style: "margin-top:8px;" }, [
+          el("label", { textContent: "Nota de verificación ortográfica del alumno" }),
+          el("input", { type: "text", value: al.nota_ortografia || "", onInput: (e) => { al.nota_ortografia = e.target.value; } })
+        ]));
+        edVisualPane.appendChild(faltasBox);
+      } else {
+        // Editor de Diagnóstico Docente
+        if (!rawData.diagnostico) rawData.diagnostico = {};
+        const diag = rawData.diagnostico;
+        if (!diag.errores_predominantes) diag.errores_predominantes = {};
+        if (!diag.origen_fallos) diag.origen_fallos = {};
+
+        const errCard = el("div", { className: "ed-q-card" });
+        errCard.appendChild(el("div", { className: "ed-q-title", style: "margin-bottom:8px;", textContent: "Errores predominantes por pregunta (Tabla 3)" }));
+        for (const [m, modData] of Object.entries(cfg.modelos || {})) {
+          if (!diag.errores_predominantes[m]) diag.errores_predominantes[m] = {};
+          errCard.appendChild(el("div", { style: "font-weight:700;font-size:0.83rem;margin:6px 0 4px 0;color:#1e3a5f;", textContent: `Modelo ${m}` }));
+          for (const mp of modData.preguntas || []) {
+            errCard.appendChild(el("div", { className: "ed-row-inline" }, [
+              el("span", { style: "width:42px;font-weight:700;font-size:0.82rem;", textContent: mp.id }),
+              el("input", {
+                type: "text",
+                style: "flex:1;padding:5px 7px;border:1px solid var(--border);border-radius:4px;font-size:0.83rem;",
+                value: diag.errores_predominantes[m][mp.id] || "",
+                placeholder: `Error predominante en ${m}-${mp.id}`,
+                onInput: (e) => { diag.errores_predominantes[m][mp.id] = e.target.value; }
+              })
+            ]));
+          }
+        }
+        edVisualPane.appendChild(errCard);
+
+        const diagCard = el("div", { className: "ed-q-card" });
+        diagCard.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+          el("label", { textContent: "Nota metodológica de ortografía (Tabla 5)" }),
+          el("textarea", { rows: "2", value: diag.nota_metodologica_ortografia || "", onInput: (e) => { diag.nota_metodologica_ortografia = e.target.value; } })
+        ]));
+        diagCard.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+          el("label", { textContent: "6.1 Contenidos prioritarios a reforzar (1 elemento por línea)" }),
+          el("textarea", {
+            rows: "3",
+            value: (diag.contenidos_prioritarios || []).join("\n"),
+            onInput: (e) => { diag.contenidos_prioritarios = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean); }
+          })
+        ]));
+        diagCard.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+          el("label", { textContent: "6.2a Carencias conceptuales" }),
+          el("textarea", { rows: "2", value: diag.origen_fallos.conceptuales || "", onInput: (e) => { diag.origen_fallos.conceptuales = e.target.value; } })
+        ]));
+        diagCard.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+          el("label", { textContent: "6.2b Errores procedimentales o matemáticos" }),
+          el("textarea", { rows: "2", value: diag.origen_fallos.procedimentales || "", onInput: (e) => { diag.origen_fallos.procedimentales = e.target.value; } })
+        ]));
+        diagCard.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+          el("label", { textContent: "6.2c Déficits de expresión y terminología" }),
+          el("textarea", { rows: "2", value: diag.origen_fallos.expresion || "", onInput: (e) => { diag.origen_fallos.expresion = e.target.value; } })
+        ]));
+        diagCard.appendChild(el("div", { className: "ed-field" }, [
+          el("label", { textContent: "6.3 Auditoría adicional y recomendaciones en aula (1 elemento por línea)" }),
+          el("textarea", {
+            rows: "3",
+            value: (diag.auditoria_y_recomendaciones || []).join("\n"),
+            onInput: (e) => { diag.auditoria_y_recomendaciones = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean); }
+          })
+        ]));
+        edVisualPane.appendChild(diagCard);
+      }
+
+      edBody.scrollTop = prevScroll;
+    }
+
+    function refreshEditorPanel() {
+      if (!rawData) return;
+      rawJsonTextarea.value = JSON.stringify(rawData, null, 2);
+      renderVisualEditor();
+    }
+
+    function switchEditorTab(tab) {
+      if (tab === "raw") {
+        rawJsonTextarea.value = JSON.stringify(rawData, null, 2);
+        edVisualPane.style.display = "none";
+        edRawPane.style.display = "block";
+        edTabRaw.classList.add("active");
+        edTabVisual.classList.remove("active");
+        editorTab = "raw";
+      } else {
+        if (editorTab === "raw") {
+          try {
+            rawData = JSON.parse(rawJsonTextarea.value);
+          } catch (err) {
+            showStatus(`Error de sintaxis en el JSON avanzado: ${err.message}`, "error");
+            return;
+          }
+        }
+        renderVisualEditor();
+        edRawPane.style.display = "none";
+        edVisualPane.style.display = "block";
+        edTabVisual.classList.add("active");
+        edTabRaw.classList.remove("active");
+        editorTab = "visual";
+      }
+    }
+
+    async function applyEditorChanges() {
+      if (!rawData) return;
+      if (editorTab === "raw") {
+        try {
+          rawData = JSON.parse(rawJsonTextarea.value);
+        } catch (err) {
+          showStatus(`Error de sintaxis en el JSON avanzado: ${err.message}`, "error");
+          return;
+        }
+      }
+      await renderDocument();
+    }
+
+    function downloadUpdatedJson() {
+      if (!rawData) return;
+      if (editorTab === "raw") {
+        try {
+          rawData = JSON.parse(rawJsonTextarea.value);
+        } catch (err) {
+          showStatus(`No se puede descargar: error de sintaxis JSON (${err.message}).`, "error");
+          return;
+        }
+      }
+      const blob = new Blob([JSON.stringify(rawData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "correcciones_completo.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function setMode(mode) {
+      currentView = mode;
+      btnModeAlumno.classList.toggle("active", mode === "alumno");
+      btnModeDocente.classList.toggle("active", mode === "docente");
+      duplexWrap.style.display = mode === "alumno" ? "" : "none";
+      rangeWrap.style.display = mode === "alumno" ? "" : "none";
+      if (rawData) renderDocument();
+    }
+
+    // Event listeners
+    btnModeAlumno.addEventListener("click", () => setMode("alumno"));
+    btnModeDocente.addEventListener("click", () => setMode("docente"));
+    chkDuplex.addEventListener("change", () => { if (rawData) renderDocument(); });
+    inpDesde.addEventListener("change", () => { if (rawData && currentView === "alumno") renderDocument(); });
+    inpHasta.addEventListener("change", () => { if (rawData && currentView === "alumno") renderDocument(); });
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFiles(e.dataTransfer.files);
+    });
+
+    logoInput.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        customLogoDataUrl = reader.result;
+        if (rawData) renderDocument();
+        else showStatus(`Logotipo cargado: ${f.name}. Arrastra ahora tu correcciones.json.`, "ok");
+      };
+      reader.readAsDataURL(f);
+    });
+
+    btnToggleEditor.addEventListener("click", () => {
+      editorPanel.classList.toggle("open");
+      if (editorPanel.classList.contains("open")) refreshEditorPanel();
+    });
+    edTabVisual.addEventListener("click", () => switchEditorTab("visual"));
+    edTabRaw.addEventListener("click", () => switchEditorTab("raw"));
+    for (const id of ["ed-apply-top", "ed-apply-bottom"]) document.getElementById(id).addEventListener("click", applyEditorChanges);
+    for (const id of ["ed-download-top", "ed-download-bottom"]) document.getElementById(id).addEventListener("click", downloadUpdatedJson);
+    for (const id of ["ed-close-top", "ed-close-bottom"]) document.getElementById(id).addEventListener("click", () => editorPanel.classList.remove("open"));
+    btnDownloadJson.addEventListener("click", downloadUpdatedJson);
+    btnExportCsv.addEventListener("click", exportCsv);
+    btnPrint.addEventListener("click", () => window.print());
+
+    // =========================================================================
+    // EJEMPLO DE PRUEBA COMPLETO (FQ2 — 2 MODELOS, 4 ALUMNOS, 5 TABLAS)
+    // =========================================================================
+    btnSample.addEventListener("click", () => {
+      rawData = {
+        schema_version: "2.0",
+        config: {
+          centro: "IES Profesor Julio Pérez",
+          departamento: "DEPARTAMENTO DE FÍSICA Y QUÍMICA",
+          profesor: "Luis Ángel Marqués Calvo",
+          anio: 2026,
+          codigo_asignatura: "FQ2",
+          asignatura: "Física y Química 2.º ESO",
+          titulo_examen: "Unidad 1: Magnitudes, densidad y factores de conversión",
+          fecha: "15/12/2026",
+          marco: "LOMLOE (RD 217/2022)",
+          nota_maxima: 10.0,
+          doble_cara: true,
+          licencia: "CC BY-NC-SA 4.0",
+          tipografia: { fuente: "Roboto Mono", tamano_pt: 9.5, interlineado: 1.38 },
+          notas_calibracion: ["g = 9,8 m/s²; redondeo a 2 decimales."],
+          config_ortografia: {
+            faltas_exentas: 2,
+            penalizacion_grafia: 0.10,
+            penalizacion_tilde: 0.10,
+            tope_ortografia: 1.00,
+            prioridad_exencion: "favorable_alumno"
+          },
+          modelos: {
+            A: {
+              preguntas: [
+                { id: "P1", titulo: "Factores de conversión y energía cinética", tipo: "Problemas y cálculo práctico", subtipo: "Factores y Ec", max: 3.5 },
+                { id: "P2", titulo: "Verdadero/Falso sobre unidades SI y densidad", tipo: "Verdadero/Falso con corrección", subtipo: "SI y densidad", max: 3.0 },
+                { id: "P3", titulo: "Explicación del método científico en laboratorio", tipo: "Desarrollo / comentario de texto", subtipo: "Método científico", max: 3.5 }
+              ]
+            },
+            B: {
+              preguntas: [
+                { id: "P1", titulo: "Cálculo de densidad en g/cm³ y kg/m³", tipo: "Problemas y cálculo práctico", subtipo: "Densidad", max: 3.5 },
+                { id: "P2", titulo: "Verdadero/Falso sobre magnitudes derivadas", tipo: "Verdadero/Falso con corrección", subtipo: "Magnitudes", max: 3.0 },
+                { id: "P3", titulo: "Análisis experimental y control de variables", tipo: "Desarrollo / comentario de texto", subtipo: "Variables", max: 3.5 }
+              ]
+            }
+          }
+        },
+        alumnos: [
+          {
+            num: 1,
+            modelo: "A",
+            preguntas: [
+              {
+                id: "P1", nota: 3.0, en_blanco: false, subapartados: "1a: 1,75; 1b: 1,25",
+                transcripcion: "a) $90\\,\\frac{\\text{km}}{\\text{h}} \\cdot \\frac{1000\\,\\text{m}}{1\\,\\text{km}} \\cdot \\frac{1\\,\\text{h}}{3600\\,\\text{s}} = 25\\,\\text{m/s}$. b) E<sub>c</sub> = 1/2 · 2 · 3<sup>2</sup> = 9.",
+                correccion: "El apartado a) es completamente correcto. En el apartado b) aplicas bien la fórmula y el resultado numérico es 9, pero omites la unidad final (J, julios), lo que resta 0,50 p.",
+                falto: ""
+              },
+              {
+                id: "P2", nota: 2.5, en_blanco: false, subapartados: "2a: 1,50; 2b: 1,00",
+                transcripcion: "a) Falso, la unidad de masa en el SI es el kilogramo (kg). b) Verdadero, depende de la sustancia.",
+                correccion: "Muy bien identificado el kilogramo en el apartado a). En el apartado b) aciertas que es verdadera, pero conviene precisar que es una propiedad característica independiente de la cantidad de muestra.",
+                falto: ""
+              },
+              {
+                id: "P3", nota: 2.25, en_blanco: false, subapartados: "",
+                transcripcion: "Primero hacemos una obserbacion, luego una ipotesis y despues un esperimento para ber si es cierto.",
+                correccion: "Identificas correctamente las tres fases iniciales del método científico en orden lógico.",
+                falto: "Te faltó incluir el <strong>análisis de resultados</strong> (tablas o gráficas), la <strong>formulación de conclusiones o leyes</strong> y la <strong>comunicación científica</strong> de los resultados."
+              }
+            ],
+            faltas: [
+              { error: "obserbacion", correcta: "observación", tipo: "grafia", ubicacion: "P3", es_cientifica: true },
+              { error: "ipotesis", correcta: "hipótesis", tipo: "grafia", ubicacion: "P3", es_cientifica: true },
+              { error: "esperimento", correcta: "experimento", tipo: "grafia", ubicacion: "P3", es_cientifica: true },
+              { error: "despues", correcta: "después", tipo: "tilde", ubicacion: "P3", es_cientifica: false },
+              { error: "ber", correcta: "ver", tipo: "grafia", ubicacion: "P3", es_cientifica: false }
+            ],
+            nota_ortografia: "Verificación visual completa sobre escaneo en color."
+          },
+          {
+            num: 2,
+            modelo: "A",
+            preguntas: [
+              {
+                id: "P1", nota: 1.5, en_blanco: false, subapartados: "1a: 1,50; 1b: 0,00",
+                transcripcion: "a) 90 / 3,6 = 25 m/s. b) E<sub>c</sub> = 1/2 · 2 · 3 = 3 J.",
+                correccion: "En a) obtienes 25 m/s, aunque faltó mostrar los factores de conversión explícitos (−0,25 p). En b) olvidas elevar la velocidad al cuadrado ($v^2 = 9$), obteniendo 3 J en lugar de 9 J.",
+                falto: ""
+              },
+              {
+                id: "P2", nota: 3.0, en_blanco: false, subapartados: "2a: 1,50; 2b: 1,50",
+                transcripcion: "a) F, es el kilogramo (kg). b) V, es característica de cada sustancia pura.",
+                correccion: "Excelente precisión científica en ambas afirmaciones.",
+                falto: ""
+              },
+              {
+                id: "P3", nota: 0.75, en_blanco: false, subapartados: "",
+                transcripcion: "Sirve para estudiar cosas en el lavoratorio con microscopios y tubos.",
+                correccion: "Mencionas el contexto de laboratorio, pero no describes las etapas del método científico.",
+                falto: "Te faltó enumerar y explicar las fases obligatorias: <strong>observación</strong>, <strong>planteamiento de hipótesis</strong>, <strong>experimentación con control de variables</strong>, <strong>análisis de datos</strong> y <strong>conclusiones</strong>."
+              }
+            ],
+            faltas: [
+              { error: "lavoratorio", correcta: "laboratorio", tipo: "grafia", ubicacion: "P3", es_cientifica: true },
+              { error: "densida", correcta: "densidad", tipo: "grafia", ubicacion: "P2", es_cientifica: true },
+              { error: "ipotesis", correcta: "hipótesis", tipo: "grafia", ubicacion: "P3", es_cientifica: true },
+              { error: "metodo", correcta: "método", tipo: "tilde", ubicacion: "P3", es_cientifica: true },
+              { error: "cientifico", correcta: "científico", tipo: "tilde", ubicacion: "P3", es_cientifica: true }
+            ],
+            nota_ortografia: "Suspende por ortografía al pasar de 5,25 a 4,95."
+          },
+          {
+            num: 3,
+            modelo: "B",
+            preguntas: [
+              {
+                id: "P1", nota: 2.0, en_blanco: false, subapartados: "g/cm³: 1,75; kg/m³: 0,25",
+                transcripcion: "$\\rho = \\frac{540\\,\\text{g}}{200\\,\\text{cm}^3} = 2,7\\,\\text{g/cm}^3$. En kg/m³: 2,7 × 100 / 1000 = 0,27 kg/m³.",
+                correccion: "Calculas correctamente la densidad en g/cm³ (2,7 g/cm³). En el cambio a kg/m³ aplicas $1\\,\\text{m}^3 = 100\\,\\text{cm}^3$ en lugar de $10^6\\,\\text{cm}^3$; el valor correcto es 2700 kg/m³.",
+                falto: ""
+              },
+              {
+                id: "P2", nota: 2.5, en_blanco: false, subapartados: "",
+                transcripcion: "a) V, la velocidad combina longitud y tiempo. b) F, el volumen se mide en m³.",
+                correccion: "Bien razonado en ambos apartados; solo faltó indicar el símbolo SI de velocidad (m/s).",
+                falto: ""
+              },
+              {
+                id: "P3", nota: 0.0, en_blanco: true, subapartados: "",
+                transcripcion: "",
+                correccion: "Pregunta dejada en blanco.",
+                falto: "Debías distinguir entre <strong>variable independiente</strong> (la que modifica el investigador), <strong>variable dependiente</strong> (la que se mide) y <strong>variables controladas</strong> (las que se mantienen constantes)."
+              }
+            ],
+            faltas: [
+              { error: "bolumen", correcta: "volumen", tipo: "grafia", ubicacion: "P2", es_cientifica: true }
+            ],
+            nota_ortografia: "Dentro del límite de 2 faltas exentas."
+          },
+          {
+            num: 4,
+            modelo: "B",
+            preguntas: [
+              {
+                id: "P1", nota: 3.5, en_blanco: false, subapartados: "g/cm³: 1,75; kg/m³: 1,75",
+                transcripcion: "$\\rho = \\frac{540}{200} = 2,7\\,\\text{g/cm}^3$; $2,7 \\cdot 1000 = 2700\\,\\text{kg/m}^3$.",
+                correccion: "Procedimiento impecable, fórmulas claras y unidades correctas en ambos sistemas.",
+                falto: ""
+              },
+              {
+                id: "P2", nota: 3.0, en_blanco: false, subapartados: "",
+                transcripcion: "a) V, deriva de m y s (m/s). b) F, la unidad SI de volumen es el m³.",
+                correccion: "Respuestas exactas y bien justificadas.",
+                falto: ""
+              },
+              {
+                id: "P3", nota: 2.75, en_blanco: false, subapartados: "",
+                transcripcion: "La variable independiente es la temperatura que cambiamos y la dependiente la solubilidad que medimos.",
+                correccion: "Identificas con claridad la variable independiente y la dependiente en el ejemplo experimental.",
+                falto: "Te faltó mencionar explícitamente las <strong>variables controladas</strong> (por ejemplo, mantener constante la masa de disolvente y la agitación)."
+              }
+            ],
+            faltas: [],
+            nota_ortografia: "Sin faltas ortográficas detectadas."
+          }
+        ],
+        diagnostico: {
+          errores_predominantes: {
+            A: {
+              P1: "Olvido de elevar al cuadrado en $E_c = \\frac{1}{2}mv^2$ y omisión ocasional de la unidad final (J).",
+              P2: "Imprecisión al definir propiedad característica frente a propiedad general.",
+              P3: "Omisión de las fases finales del método científico (análisis de datos y conclusiones)."
+            },
+            B: {
+              P1: "Confusión entre conversión lineal ($1\\,\\text{m} = 100\\,\\text{cm}$) y cúbica ($1\\,\\text{m}^3 = 10^6\\,\\text{cm}^3$).",
+              P2: "Omisión ocasional de símbolos SI de magnitudes derivadas.",
+              P3: "Dificultad para identificar variables controladas y tasa de omisión elevada."
+            }
+          },
+          nota_metodologica_ortografia: "Verificación visual completa sobre escaneo en color (< 40 páginas por bloque). Todas las faltas figuran deduplicadas por examen.",
+          contenidos_prioritarios: [
+            "**Control de variables y fases del método científico:** menor logro normalizado del grupo en preguntas de desarrollo.",
+            "**Conversiones de unidades de volumen y potencias ($v^2$, $\\text{cm}^3 \\to \\text{m}^3$):** error recurrente en FQ2."
+          ],
+          origen_fallos: {
+            conceptuales: "Confusión entre variable controlada y dependiente; visión incompleta de las etapas del método científico.",
+            procedimentales: "Errores al elevar factores de conversión al cubo ($10^6\\,\\text{cm}^3$) y al aplicar exponentes en $E_c$.",
+            expresion: "Faltas reiteradas en vocabulario científico básico (*hipótesis*, *observación*, *laboratorio*, *volumen*)."
+          },
+          auditoria_y_recomendaciones: [
+            "**Intervención en aula (15 min):** realizar una tabla comparativa de factores lineales, cuadráticos y cúbicos antes de la siguiente prueba.",
+            "**Glosario ortográfico de unidad:** repasar los 5 términos científicos más fallados en la pizarra antes del examen."
+          ]
+        }
+      };
+      renderDocument();
+    });
+  </script>
+</body>
+</html>
