@@ -197,6 +197,261 @@
       color: var(--muted);
     }
 
+    
+    #editor-panel {
+      display: none;
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafbfc;
+      overflow: hidden;
+    }
+    #editor-panel.open { display: block; }
+
+    .ed-header, .ed-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #eef3f1;
+    }
+    .ed-header { border-bottom: 1px solid var(--border); }
+    .ed-footer { border-top: 1px solid var(--border); justify-content: flex-end; }
+
+    .ed-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ed-body {
+      padding: 14px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .ed-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .ed-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+    }
+    .ed-field label {
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .ed-field input[type="text"],
+    .ed-field input[type="number"],
+    .ed-field textarea,
+    .ed-field select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .ed-field textarea {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.81rem;
+      line-height: 1.35;
+      resize: vertical;
+    }
+
+    .ed-model-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ed-model-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ed-model-tab {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ed-model-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .ed-sum-badge {
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #4ac26b;
+    }
+    .ed-sum-badge.bad {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: #ff8182;
+    }
+
+    .ed-q-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .ed-q-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #eaeef2;
+    }
+
+    .ed-q-title {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.93rem;
+    }
+
+    .ed-type-pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f0f4f8;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-left: 6px;
+    }
+
+    .ed-pts-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+    .ed-pts-box input {
+      width: 72px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .ed-subbox {
+      background: #f8fafc;
+      border: 1px solid #e1e6eb;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .ed-subbox-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ed-row-inline {
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .ed-mini-btn {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .ed-mini-btn:hover { background: #f3f4f6; }
+    .ed-mini-btn.danger {
+      color: var(--err-text);
+      border-color: #f5b5b8;
+    }
+
+    .ed-table-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+    }
+    .ed-table-grid th, .ed-table-grid td {
+      border: 1px solid #d0d7de;
+      padding: 4px;
+    }
+    .ed-table-grid input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid transparent;
+      padding: 4px 6px;
+      font-size: 0.83rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .ed-table-grid input:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    #raw-json-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.81rem;
+      line-height: 1.35;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1f2328;
+      resize: vertical;
+    }
+
     #preview-container {
       margin: 20px auto 40px auto;
       display: flex;
@@ -257,8 +512,34 @@
         <input id="logo-input" type="file" accept="image/*" />
       </label>
       <button id="btn-sample" type="button">Cargar ejemplo de prueba</button>
-      <button id="btn-download-merged" type="button" disabled>Descargar JSON fusionado</button>
+      <button id="btn-toggle-editor" type="button" disabled>Editar contenido</button>
+      <button id="btn-download-merged" type="button" disabled>Descargar JSON actualizado</button>
       <button id="btn-print" type="button" class="primary" disabled>Imprimir / Guardar PDF</button>
+    </div>
+
+    <div id="editor-panel" aria-label="Editor de solucionario y rúbrica">
+      <div class="ed-header">
+        <div class="segmented" role="group" aria-label="Modo de edición">
+          <button id="ed-tab-visual" type="button" class="active">Editor visual</button>
+          <button id="ed-tab-raw" type="button">JSON avanzado</button>
+        </div>
+        <div class="ed-actions">
+          <button id="ed-apply-top" type="button" class="primary">Aplicar y repaginar</button>
+          <button id="ed-download-top" type="button">Descargar JSON</button>
+          <button id="ed-close-top" type="button">Cerrar</button>
+        </div>
+      </div>
+      <div id="ed-body" class="ed-body">
+        <div id="ed-visual-pane"></div>
+        <div id="ed-raw-pane" style="display:none;">
+          <textarea id="raw-json-textarea" rows="18" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="ed-footer">
+        <button id="ed-apply-bottom" type="button" class="primary">Aplicar y repaginar</button>
+        <button id="ed-download-bottom" type="button">Descargar JSON</button>
+        <button id="ed-close-bottom" type="button">Cerrar</button>
+      </div>
     </div>
 
     <div id="status"></div>
@@ -317,6 +598,54 @@
     const btnPrint = document.getElementById("btn-print");
     const statusBox = document.getElementById("status");
     const previewContainer = document.getElementById("preview-container");
+
+    const STATIC_OR_SYSTEM_FONTS = new Set([
+      "roboto mono", "courgette", "arial", "helvetica", "times new roman",
+      "times", "georgia", "courier new", "courier", "verdana", "tahoma",
+      "trebuchet ms", "liberation sans", "liberation serif", "liberation mono",
+      "dejavu sans", "dejavu serif", "dejavu sans mono", "opendyslexic",
+      "sans-serif", "serif", "monospace"
+    ]);
+
+    const FONT_PRESETS = [
+      "Roboto Mono",
+      "Lexend",
+      "Atkinson Hyperlegible",
+      "Open Sans",
+      "Lato",
+      "Nunito",
+      "PT Serif",
+      "Merriweather",
+      "Arial",
+      "Liberation Sans",
+      "OpenDyslexic"
+    ];
+
+    async function ensureGoogleFontLoaded(fontName) {
+      const clean = String(fontName || "").trim().replace(/^['"]+|['"]+$/g, "");
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+      if (!STATIC_OR_SYSTEM_FONTS.has(lower)) {
+        const existing = document.head.querySelector(`link[data-dynamic-font="${CSS.escape(lower)}"]`);
+        if (!existing) {
+          const familyParam = encodeURIComponent(clean).replace(/%20/g, "+");
+          const href = `https://fonts.googleapis.com/css2?family=${familyParam}:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap`;
+          await new Promise((resolve) => {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.setAttribute("data-dynamic-font", lower);
+            const timer = setTimeout(resolve, 2500);
+            link.onload = () => { clearTimeout(timer); resolve(); };
+            link.onerror = () => { clearTimeout(timer); resolve(); };
+            document.head.appendChild(link);
+          });
+        }
+      }
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+    }
 
     function showStatus(msg, level = "ok") {
       statusBox.textContent = msg;
@@ -696,7 +1025,7 @@
 
     function buildCss(data, viewMode, duplex) {
       const tip = data.tipografia || {};
-      const fuente = tip.fuente || "Roboto Mono";
+      const fuente = String(tip.fuente || "Roboto Mono").trim().replace(/['";{}]/g, "") || "Roboto Mono";
       const tamanoAlumno = Number(tip.tamano_pt ?? 11);
       const interlineadoAlumno = Number(tip.interlineado ?? 1.35);
       const licencia = String(data.licencia || "CC BY-NC-SA 4.0").replace(/"/g, '\\"');
@@ -829,7 +1158,8 @@
           : renderRubricViewHtml(currentData);
         const cssText = buildCss(currentData, currentView, duplex);
 
-        showStatus("Maquetando páginas A4...", "ok");
+        showStatus("Cargando tipografía y maquetando páginas A4...", "ok");
+        await ensureGoogleFontLoaded((currentData.tipografia && currentData.tipografia.fuente) || "Roboto Mono");
         const paged = new window.Paged.Previewer();
         await paged.preview(rootHtml, [{ "solucionario.css": cssText }], previewContainer);
 
@@ -867,6 +1197,8 @@
           showStatus(msg, "ok");
         }
         btnPrint.disabled = false;
+        btnToggleEditor.disabled = false;
+        refreshEditorPanelSol();
       } catch (err) {
         showStatus(`Error al procesar el solucionario: ${err?.message || String(err)}`, "error");
       }
@@ -946,8 +1278,507 @@
       reader.readAsDataURL(f);
     });
 
-    btnDownloadMerged.addEventListener("click", () => {
+
+    // =========================================================================
+    // EDITOR VISUAL + JSON CRUDO PARA SOLUCIONARIO.HTML
+    // =========================================================================
+    const btnToggleEditor = document.getElementById("btn-toggle-editor");
+    const editorPanel = document.getElementById("editor-panel");
+    const edBody = document.getElementById("ed-body");
+    const edVisualPane = document.getElementById("ed-visual-pane");
+    const edRawPane = document.getElementById("ed-raw-pane");
+    const rawJsonTextarea = document.getElementById("raw-json-textarea");
+    const edTabVisual = document.getElementById("ed-tab-visual");
+    const edTabRaw = document.getElementById("ed-tab-raw");
+
+    let editorTab = "visual"; // "visual" | "raw"
+    let selectedModelIdx = 0;
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "className") node.className = v;
+        else if (k === "textContent") node.textContent = v;
+        else if (k === "value") node.value = v;
+        else if (k === "checked") node.checked = Boolean(v);
+        else if (k.startsWith("on") && typeof v === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), v);
+        } else {
+          node.setAttribute(k, v);
+        }
+      }
+      for (const child of children) {
+        if (typeof child === "string") node.appendChild(document.createTextNode(child));
+        else if (child) node.appendChild(child);
+      }
+      return node;
+    }
+
+    function updateSumBadgeSol(badgeEl, modelo) {
+      const preguntas = modelo.preguntas || [];
+      const hasPts = preguntas.some((p) => p.puntos !== null && p.puntos !== undefined);
+      if (!hasPts || modelo.puntuacion_total === null || modelo.puntuacion_total === undefined) {
+        badgeEl.textContent = `Modelo ${modelo.id || "?"}: sin baremo numérico`;
+        badgeEl.className = "ed-sum-badge";
+        return;
+      }
+      const sum = Math.round(preguntas.reduce((acc, p) => acc + Number(p.puntos || 0), 0) * 1000) / 1000;
+      const target = Number(modelo.puntuacion_total);
+      const ok = Boolean(modelo.regla_optativas) || Math.abs(sum - target) <= 1e-3;
+      badgeEl.textContent = `Suma Modelo ${modelo.id || "?"}: ${fmtNum(sum)} / ${fmtNum(target)} p`;
+      badgeEl.className = ok ? "ed-sum-badge" : "ed-sum-badge bad";
+    }
+
+    function renderVisualEditorSol() {
       if (!currentData) return;
+      const prevScroll = edBody.scrollTop;
+      edVisualPane.innerHTML = "";
+
+      if (!currentData.tipografia) {
+        currentData.tipografia = { fuente: "Roboto Mono", tamano_pt: 11, interlineado: 1.35 };
+      }
+      const metaAsig = ASIGNATURAS_META[String(currentData.asignatura || "BG1").toUpperCase()] || ASIGNATURAS_META.BG1;
+
+      // 1. Metadatos y tipografía
+      const metaGrid = el("div", { className: "ed-meta-grid" }, [
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Título del examen" }),
+          el("input", {
+            type: "text",
+            value: currentData.titulo_examen || "",
+            onInput: (e) => { currentData.titulo_examen = e.target.value; }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Profesor/a" }),
+          el("input", {
+            type: "text",
+            value: currentData.profesor || "Luis Ángel Marqués Calvo",
+            onInput: (e) => { currentData.profesor = e.target.value; }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Departamento" }),
+          el("input", {
+            type: "text",
+            value: currentData.departamento || metaAsig.departamento,
+            onInput: (e) => { currentData.departamento = e.target.value; }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Convenciones de cálculo" }),
+          el("input", {
+            type: "text",
+            value: currentData.convenciones_calculo || "",
+            onInput: (e) => { currentData.convenciones_calculo = e.target.value || null; }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Fuente del cuerpo (Google Fonts / sistema)" }),
+          el("input", {
+            type: "text",
+            list: "ed-font-presets-sol",
+            placeholder: "Roboto Mono",
+            value: currentData.tipografia.fuente || "Roboto Mono",
+            onInput: (e) => { currentData.tipografia.fuente = e.target.value.trim() || "Roboto Mono"; }
+          }),
+          el("datalist", { id: "ed-font-presets-sol" }, FONT_PRESETS.map((f) => el("option", { value: f })))
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Letra Alumnado (pt)" }),
+          el("input", {
+            type: "number",
+            step: "0.5",
+            min: "8",
+            max: "16",
+            value: currentData.tipografia.tamano_pt ?? 11,
+            onInput: (e) => { currentData.tipografia.tamano_pt = Number(e.target.value) || 11; }
+          })
+        ]),
+        el("div", { className: "ed-field" }, [
+          el("label", { textContent: "Interlineado Alumnado" }),
+          el("input", {
+            type: "number",
+            step: "0.05",
+            min: "1.0",
+            max: "2.0",
+            value: currentData.tipografia.interlineado ?? 1.35,
+            onInput: (e) => { currentData.tipografia.interlineado = Number(e.target.value) || 1.35; }
+          })
+        ])
+      ]);
+      edVisualPane.appendChild(metaGrid);
+
+      const modelos = currentData.modelos || [];
+      if (selectedModelIdx >= modelos.length) selectedModelIdx = 0;
+      const modelo = modelos[selectedModelIdx];
+      if (!modelo) return;
+
+      // 2. Selector de modelos + badge suma
+      const sumBadge = el("div", { className: "ed-sum-badge" });
+      updateSumBadgeSol(sumBadge, modelo);
+
+      const tabsWrap = el("div", { className: "ed-model-tabs" }, modelos.map((m, idx) =>
+        el("button", {
+          type: "button",
+          className: idx === selectedModelIdx ? "ed-model-tab active" : "ed-model-tab",
+          textContent: `Modelo ${m.id || idx + 1}`,
+          onClick: () => {
+            selectedModelIdx = idx;
+            renderVisualEditorSol();
+          }
+        })
+      ));
+      edVisualPane.appendChild(el("div", { className: "ed-model-bar" }, [tabsWrap, sumBadge]));
+
+      // 3. Preguntas del modelo activo
+      (modelo.preguntas || []).forEach((p) => {
+        const card = el("div", { className: "ed-q-card" });
+
+        const ptsInput = el("input", {
+          type: "number",
+          step: "0.25",
+          min: "0",
+          max: "20",
+          value: p.puntos ?? "",
+          onInput: (e) => {
+            p.puntos = e.target.value === "" ? null : Number(e.target.value);
+            updateSumBadgeSol(sumBadge, modelo);
+          }
+        });
+
+        card.appendChild(el("div", { className: "ed-q-head" }, [
+          el("div", {}, [
+            el("span", { className: "ed-q-title", textContent: `Pregunta ${p.numero}` }),
+            el("span", { className: "ed-type-pill", textContent: p.tipo })
+          ]),
+          el("div", { className: "ed-pts-box" }, ["Puntos:", ptsInput])
+        ]));
+
+        // Resumen del enunciado
+        card.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+          el("label", { textContent: "Enunciado resumen" }),
+          el("input", {
+            type: "text",
+            value: p.enunciado_resumen || "",
+            onInput: (e) => { p.enunciado_resumen = e.target.value; }
+          })
+        ]));
+
+        // Aviso docente de la pregunta
+        const avCat = p.aviso_docente ? (p.aviso_docente.categoria || "errata") : "";
+        const avDet = p.aviso_docente ? (p.aviso_docente.detalle || "") : "";
+        const avSelect = el("select", {
+          onChange: (e) => {
+            const cat = e.target.value;
+            if (!cat) {
+              p.aviso_docente = null;
+              avDetInput.value = "";
+              avDetInput.disabled = true;
+            } else {
+              if (!p.aviso_docente) p.aviso_docente = { categoria: cat, detalle: "" };
+              else p.aviso_docente.categoria = cat;
+              avDetInput.disabled = false;
+            }
+          }
+        }, [
+          el("option", { value: "", textContent: "Sin aviso docente" }),
+          ...Object.entries(CATEGORIA_AVISO_LABELS).map(([k, lbl]) => {
+            const opt = el("option", { value: k, textContent: lbl });
+            if (k === avCat) opt.selected = true;
+            return opt;
+          })
+        ]);
+        const avDetInput = el("input", {
+          type: "text",
+          placeholder: "Detalle del aviso docente (solo visible en Vista Docente)",
+          value: avDet,
+          disabled: !avCat,
+          onInput: (e) => {
+            if (p.aviso_docente) p.aviso_docente.detalle = e.target.value;
+          }
+        });
+        card.appendChild(el("div", { className: "ed-row-inline", style: "margin-bottom:8px;" }, [
+          el("div", { style: "width:230px;" }, [avSelect]),
+          el("div", { style: "flex:1;" }, [avDetInput])
+        ]));
+
+        // Bloque Solución Alumnado
+        const solBox = el("div", { className: "ed-subbox" });
+        solBox.appendChild(el("div", { className: "ed-subbox-title" }, [
+          el("span", { textContent: "Solucionario Alumnado" }),
+          el("button", {
+            type: "button",
+            className: "ed-mini-btn",
+            textContent: "+ Añadir paso",
+            onClick: () => {
+              if (!p.solucion_alumnado) p.solucion_alumnado = { pasos: [] };
+              if (!Array.isArray(p.solucion_alumnado.pasos)) p.solucion_alumnado.pasos = [];
+              p.solucion_alumnado.pasos.push({
+                apartado: String.fromCharCode(97 + p.solucion_alumnado.pasos.length),
+                enunciado_breve: "",
+                desarrollo: "",
+                respuesta_final: ""
+              });
+              renderVisualEditorSol();
+            }
+          })
+        ]));
+
+        if (p.solucion_alumnado) {
+          const sol = p.solucion_alumnado;
+          if (sol.introduccion !== undefined && sol.introduccion !== null) {
+            solBox.appendChild(el("div", { className: "ed-field", style: "margin-bottom:8px;" }, [
+              el("label", { textContent: "Introducción" }),
+              el("textarea", {
+                rows: "2",
+                value: sol.introduccion || "",
+                onInput: (e) => { sol.introduccion = e.target.value; }
+              })
+            ]));
+          }
+
+          if (sol.tabla_resuelta && Array.isArray(sol.tabla_resuelta.filas)) {
+            const tbl = el("table", { className: "ed-table-grid", style: "margin-bottom:8px;" });
+            if (Array.isArray(sol.tabla_resuelta.cabeceras) && sol.tabla_resuelta.cabeceras.length) {
+              const trH = el("tr");
+              sol.tabla_resuelta.cabeceras.forEach((h, cIdx) => {
+                trH.appendChild(el("th", {}, [
+                  el("input", {
+                    type: "text",
+                    style: "font-weight:700;background:#f2f4f7;",
+                    value: h,
+                    onInput: (e) => { sol.tabla_resuelta.cabeceras[cIdx] = e.target.value; }
+                  })
+                ]));
+              });
+              tbl.appendChild(el("thead", {}, [trH]));
+            }
+            const tbody = el("tbody");
+            sol.tabla_resuelta.filas.forEach((fila) => {
+              const tr = el("tr");
+              fila.forEach((celda, cIdx) => {
+                tr.appendChild(el("td", {}, [
+                  el("input", {
+                    type: "text",
+                    value: celda,
+                    onInput: (e) => { fila[cIdx] = e.target.value; }
+                  })
+                ]));
+              });
+              tbody.appendChild(tr);
+            });
+            tbl.appendChild(tbody);
+            solBox.appendChild(tbl);
+          }
+
+          (sol.pasos || []).forEach((paso, sIdx) => {
+            const pCard = el("div", { style: "background:#fff;border:1px solid #d0d7de;border-radius:5px;padding:8px;margin-bottom:6px;" });
+            pCard.appendChild(el("div", { className: "ed-row-inline" }, [
+              el("input", {
+                type: "text",
+                placeholder: "Ap.",
+                style: "width:64px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-weight:700;",
+                value: paso.apartado || "",
+                onInput: (e) => { paso.apartado = e.target.value; }
+              }),
+              el("input", {
+                type: "text",
+                placeholder: "Enunciado breve",
+                style: "flex:1;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:0.83rem;",
+                value: paso.enunciado_breve || "",
+                onInput: (e) => { paso.enunciado_breve = e.target.value; }
+              }),
+              el("button", {
+                type: "button",
+                className: "ed-mini-btn danger",
+                textContent: "×",
+                onClick: () => { sol.pasos.splice(sIdx, 1); renderVisualEditorSol(); }
+              })
+            ]));
+            pCard.appendChild(el("div", { className: "ed-field", style: "margin-bottom:5px;" }, [
+              el("textarea", {
+                rows: "2",
+                placeholder: "Desarrollo paso a paso ($LaTeX$, **negrita**)",
+                value: paso.desarrollo || "",
+                onInput: (e) => { paso.desarrollo = e.target.value; }
+              })
+            ]));
+            pCard.appendChild(el("div", { className: "ed-field" }, [
+              el("input", {
+                type: "text",
+                placeholder: "Respuesta final",
+                value: paso.respuesta_final || "",
+                onInput: (e) => { paso.respuesta_final = e.target.value; }
+              })
+            ]));
+            solBox.appendChild(pCard);
+          });
+
+          solBox.appendChild(el("div", { className: "ed-field" }, [
+            el("label", { textContent: "Nota didáctica (opcional)" }),
+            el("input", {
+              type: "text",
+              value: sol.nota_didactica || "",
+              onInput: (e) => { sol.nota_didactica = e.target.value || undefined; }
+            })
+          ]));
+        }
+        card.appendChild(solBox);
+
+        // Bloque Rúbrica Docente
+        const rubBox = el("div", { className: "ed-subbox" });
+        rubBox.appendChild(el("div", { className: "ed-subbox-title" }, [
+          el("span", { textContent: "Rúbrica Docente Cerrada (1 línea por criterio/variante/penalización)" }),
+          el("button", {
+            type: "button",
+            className: "ed-mini-btn",
+            textContent: "+ Añadir fila rúbrica",
+            onClick: () => {
+              if (!Array.isArray(p.rubrica_docente)) p.rubrica_docente = [];
+              p.rubrica_docente.push({
+                apartado: String.fromCharCode(97 + p.rubrica_docente.length),
+                puntos: 0,
+                respuesta_exacta: "",
+                conceptos_minimos_obligatorios: [""],
+                variantes_aceptables: [],
+                errores_frecuentes_y_penalizaciones: []
+              });
+              renderVisualEditorSol();
+            }
+          })
+        ]));
+
+        (p.rubrica_docente || []).forEach((rub, rIdx) => {
+          const rCard = el("div", { style: "background:#fff;border:1px solid #d0d7de;border-radius:5px;padding:8px;margin-bottom:6px;" });
+          rCard.appendChild(el("div", { className: "ed-row-inline" }, [
+            el("input", {
+              type: "text",
+              placeholder: "Ap.",
+              style: "width:70px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-weight:700;",
+              value: rub.apartado || "",
+              onInput: (e) => { rub.apartado = e.target.value; }
+            }),
+            el("input", {
+              type: "number",
+              step: "0.25",
+              placeholder: "Pts",
+              style: "width:72px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-weight:700;text-align:right;",
+              value: rub.puntos ?? "",
+              onInput: (e) => { rub.puntos = e.target.value === "" ? null : Number(e.target.value); }
+            }),
+            el("input", {
+              type: "text",
+              placeholder: "Respuesta exacta",
+              style: "flex:1;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:0.83rem;",
+              value: rub.respuesta_exacta || "",
+              onInput: (e) => { rub.respuesta_exacta = e.target.value; }
+            }),
+            el("button", {
+              type: "button",
+              className: "ed-mini-btn danger",
+              textContent: "×",
+              onClick: () => { p.rubrica_docente.splice(rIdx, 1); renderVisualEditorSol(); }
+            })
+          ]));
+
+          rCard.appendChild(el("div", { className: "ed-meta-grid", style: "margin-bottom:0;padding:6px;border:none;background:transparent;" }, [
+            el("div", { className: "ed-field" }, [
+              el("label", { textContent: "Conceptos mínimos obligatorios" }),
+              el("textarea", {
+                rows: "2",
+                value: (rub.conceptos_minimos_obligatorios || []).join("\n"),
+                onInput: (e) => {
+                  rub.conceptos_minimos_obligatorios = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
+                }
+              })
+            ]),
+            el("div", { className: "ed-field" }, [
+              el("label", { textContent: "Variantes aceptables" }),
+              el("textarea", {
+                rows: "2",
+                value: (rub.variantes_aceptables || []).join("\n"),
+                onInput: (e) => {
+                  rub.variantes_aceptables = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
+                }
+              })
+            ]),
+            el("div", { className: "ed-field" }, [
+              el("label", { textContent: "Errores frecuentes y penalizaciones" }),
+              el("textarea", {
+                rows: "2",
+                value: (rub.errores_frecuentes_y_penalizaciones || []).join("\n"),
+                onInput: (e) => {
+                  rub.errores_frecuentes_y_penalizaciones = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
+                }
+              })
+            ])
+          ]));
+          rubBox.appendChild(rCard);
+        });
+        card.appendChild(rubBox);
+
+        edVisualPane.appendChild(card);
+      });
+
+      edBody.scrollTop = prevScroll;
+    }
+
+    function refreshEditorPanelSol() {
+      if (!currentData) return;
+      rawJsonTextarea.value = JSON.stringify(currentData, null, 2);
+      renderVisualEditorSol();
+    }
+
+    function switchEditorTabSol(tab) {
+      if (tab === "raw") {
+        rawJsonTextarea.value = JSON.stringify(currentData, null, 2);
+        edVisualPane.style.display = "none";
+        edRawPane.style.display = "block";
+        edTabRaw.classList.add("active");
+        edTabVisual.classList.remove("active");
+        editorTab = "raw";
+      } else {
+        if (editorTab === "raw") {
+          try {
+            currentData = JSON.parse(rawJsonTextarea.value);
+          } catch (err) {
+            showStatus(`Error de sintaxis en el JSON crudo: ${err.message}`, "error");
+            return;
+          }
+        }
+        renderVisualEditorSol();
+        edRawPane.style.display = "none";
+        edVisualPane.style.display = "block";
+        edTabVisual.classList.add("active");
+        edTabRaw.classList.remove("active");
+        editorTab = "visual";
+      }
+    }
+
+    async function applyEditorChangesSol() {
+      if (!currentData) return;
+      if (editorTab === "raw") {
+        try {
+          currentData = JSON.parse(rawJsonTextarea.value);
+        } catch (err) {
+          showStatus(`Error de sintaxis en el JSON crudo: ${err.message}`, "error");
+          return;
+        }
+      }
+      await renderDocument();
+    }
+
+    function downloadUpdatedSolJson() {
+      if (!currentData) return;
+      if (editorTab === "raw") {
+        try {
+          currentData = JSON.parse(rawJsonTextarea.value);
+        } catch (err) {
+          showStatus(`No se puede descargar: error de sintaxis JSON (${err.message}).`, "error");
+          return;
+        }
+      }
       const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -955,7 +1786,26 @@
       a.download = "solucionario_completo.json";
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    btnToggleEditor.addEventListener("click", () => {
+      editorPanel.classList.toggle("open");
+      if (editorPanel.classList.contains("open")) refreshEditorPanelSol();
     });
+    edTabVisual.addEventListener("click", () => switchEditorTabSol("visual"));
+    edTabRaw.addEventListener("click", () => switchEditorTabSol("raw"));
+
+    for (const id of ["ed-apply-top", "ed-apply-bottom"]) {
+      document.getElementById(id).addEventListener("click", applyEditorChangesSol);
+    }
+    for (const id of ["ed-download-top", "ed-download-bottom"]) {
+      document.getElementById(id).addEventListener("click", downloadUpdatedSolJson);
+    }
+    for (const id of ["ed-close-top", "ed-close-bottom"]) {
+      document.getElementById(id).addEventListener("click", () => editorPanel.classList.remove("open"));
+    }
+
+    btnDownloadMerged.addEventListener("click", downloadUpdatedSolJson);
 
     btnPrint.addEventListener("click", () => window.print());
 
