@@ -97,21 +97,21 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
     }
-
-    @media (max-width: 720px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       display: flex;
       flex-direction: column;
@@ -128,7 +128,7 @@
 
     .badge {
       display: inline-block;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -140,7 +140,7 @@
 
     .badge-new {
       display: inline-block;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -153,22 +153,22 @@
 
     .card h2 {
       margin: 0 0 10px 0;
-      font-size: 1.18rem;
+      font-size: 1.14rem;
     }
 
     .card p {
-      margin: 0 0 16px 0;
+      margin: 0 0 14px 0;
       color: var(--muted);
-      font-size: 0.91rem;
-      line-height: 1.5;
+      font-size: 0.89rem;
+      line-height: 1.48;
     }
 
     .card ul {
-      margin: 0 0 20px 0;
+      margin: 0 0 18px 0;
       padding-left: 18px;
-      font-size: 0.87rem;
+      font-size: 0.85rem;
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.52;
     }
 
     .card code {
@@ -182,13 +182,13 @@
     .btn {
       display: inline-block;
       text-align: center;
-      padding: 10px 16px;
+      padding: 10px 14px;
       border-radius: 7px;
       background: var(--primary);
       color: #ffffff;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       transition: background 0.15s;
     }
     .btn:hover { background: var(--primary-hover); }
@@ -209,7 +209,7 @@
         <div class="header-center">IES Profesor Julio Pérez · Departamento de Biología y Geología</div>
         <h1>Herramientas Docentes (BG1 / FQ2)</h1>
         <p>
-          Suite estática 100 % en navegador para el ciclo completo de evaluación en Biología y Geología (1.º ESO) y Física y Química (2.º ESO): <strong>Crear → Solucionar → Corregir → Reforzar / Ampliar</strong>. Ningún archivo se envía a servidores externos.
+          Suite estática 100 % en navegador para el ciclo completo de evaluación en Biología y Geología (1.º ESO) y Física y Química (2.º ESO): <strong>Crear → Solucionar → Anonimizar → Corregir → Reforzar → Empaquetar</strong>. Ningún archivo se envía a servidores externos.
         </p>
       </div>
     </header>
@@ -250,14 +250,30 @@
       <article class="card">
         <div>
           <div class="badge-row">
-            <span class="badge">3 · Corrección y Analítica</span>
+            <span class="badge">3 · Privacidad (Sin IA)</span>
+          </div>
+          <h2>Anonimizador de Exámenes</h2>
+          <p>Tacha de forma irreversible el nombre y apellidos en exámenes escaneados antes de corregirlos, <strong>sin IA</strong>.</p>
+          <ul>
+            <li>Autodetección determinista de portadas entre exámenes de distinta extensión.</li>
+            <li>Rasterización RGB plana: destruye capa de texto embebida, nombres y metadatos.</li>
+            <li>División automática en bloques (40, 30, 20 o 10 págs.) sin partir exámenes.</li>
+          </ul>
+        </div>
+        <a class="btn" href="anonimizador.html">Abrir Anonimizador (Sin IA)</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="badge-row">
+            <span class="badge">4 · Corrección y Analítica</span>
           </div>
           <h2>Compilador de Correcciones</h2>
           <p>Valida y compila <code>correcciones.json</code> en informes individuales y analítica docente completa.</p>
           <ul>
             <li>Vista Alumnado: informes individuales A4 dúplex con desglose, campo <em>qué faltó</em> y ortografía.</li>
-            <li>Vista Docente: 5 tablas estadísticas, alertas automáticas, plan de refuerzo y exportación CSV.</li>
-            <li>Editor en vivo de notas y criterios ortográficos con recálculo determinista instantáneo.</li>
+            <li>Vista Docente: 5 tablas estadísticas, alertas automáticas, plan de refuerzo y CSV.</li>
+            <li>Editor en vivo de notas y ortografía con recálculo determinista instantáneo.</li>
           </ul>
         </div>
         <a class="btn" href="corrector.html">Abrir Compilador de Correcciones</a>
@@ -266,18 +282,34 @@
       <article class="card">
         <div>
           <div class="badge-row">
-            <span class="badge">4 · Repaso y Ampliación</span>
-            <span class="badge-new">Nuevo</span>
+            <span class="badge">5 · Repaso y Ampliación</span>
           </div>
-          <h2>Compilador de Repasos y Ampliación</h2>
+          <h2>Compilador de Repasos</h2>
           <p>Convierte <code>repasos.json</code> (o lotes <code>repasos_lote_*.json</code>) en cuadernillos individualizados y solucionario docente.</p>
           <ul>
-            <li>Vista Alumnado: teoría esencial, ejemplo resuelto, práctica nueva isomorfa y ortografía (A4 dúplex).</li>
-            <li>Vista Docente: solucionario paso a paso de los nuevos ejercicios + resumen del grupo y omitidos.</li>
-            <li>Fusión de lotes, filtros por perfil/examen, pistas o autocorrección en vivo y editor JSON.</li>
+            <li>Vista Alumnado: teoría esencial, ejemplo resuelto, práctica nueva isomorfa y ortografía.</li>
+            <li>Vista Docente: solucionario paso a paso + resumen del grupo y omitidos.</li>
+            <li>Fusión de lotes, filtros por perfil, pistas/autocorrección en vivo y editor JSON.</li>
           </ul>
         </div>
         <a class="btn" href="repaso.html">Abrir Compilador de Repasos</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="badge-row">
+            <span class="badge">6 · Entrega (Sin IA)</span>
+            <span class="badge-new">Nuevo</span>
+          </div>
+          <h2>Empaquetador Individual</h2>
+          <p>Divide exámenes escaneados (por rectángulo negro), informes de corrección y refuerzos, creando un <code>{N}.zip</code> por alumno.</p>
+          <ul>
+            <li>Detección automática de cada examen por rectángulo negro y por <code>Examen N.º</code>.</li>
+            <li>Eliminación automática de caras en blanco dúplex y división PDF sin pérdida.</li>
+            <li>Empaquetado <code>1.zip</code>, <code>2.zip</code>… por examen con guardado directo en carpeta o lote.</li>
+          </ul>
+        </div>
+        <a class="btn" href="empaquetador.html">Abrir Empaquetador</a>
       </article>
     </section>
   </main>
