@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repaso y Ampliación · BG1 / FQ2 (Compilador Local A4 Dúplex)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courgette&family=Inter:wght@400;500;600;700&family=Roboto+Mono:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --navy: #1e3a5f;
+    --navy-dark: #142842;
+    --accent: #2563eb;
+    --bg-app: #eef2f6;
+    --panel: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --doc-font: "Roboto Mono", monospace;
+    --doc-size: 10.5pt;
+    --doc-lh: 1.38;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background: var(--bg-app);
+    color: var(--text);
+  }
+
+  /* ===== BARRA SUPERIOR DE LA APP (NO IMPRIMIBLE) ===== */
+  .app-header {
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .brand small {
+    display: block;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    font-weight: 400;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #059669; color: #fff; }
+  .btn-success:hover { background: #047857; }
+  .btn-light { background: #fff; color: var(--navy); border-color: #cbd5e1; }
+  .btn-light:hover { background: #f1f5f9; }
+  .btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.22); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== PANEL DE CONTROL Y CARGA ===== */
+  .workspace {
+    max-width: 1240px;
+    margin: 18px auto;
+    padding: 0 16px 40px;
+  }
+
+  .drop-zone {
+    background: #fff;
+    border: 2px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 24px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: 16px;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  .drop-zone h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: var(--navy);
+  }
+  .drop-zone p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .drop-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .status-bar {
+    display: none;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .status-bar.visible { display: block; }
+
+  .summary-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .pill-rec { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+  .pill-ref { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+  .pill-con { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+  .pill-amp { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
+  .pill-omi { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+
+  .tabs-and-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 12px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  .controls-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #e2e8f0;
+    font-size: 12.5px;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .control-group label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 500;
+    color: #334155;
+  }
+  .control-group select, .control-group input[type="number"] {
+    padding: 4px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: #fff;
+  }
+
+  .alert-box {
+    display: none;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+  .alert-box.visible { display: block; }
+  .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+  .alert-err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+  .alert-ok { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+
+  /* ===== EDITOR JSON EN VIVO ===== */
+  .editor-panel {
+    display: none;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .editor-panel.visible { display: block; }
+  .editor-panel textarea {
+    width: 100%;
+    min-height: 460px;
+    font-family: "Roboto Mono", monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #e2e8f0;
+    resize: vertical;
+  }
+  .editor-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ===== CONTENEDOR DE HOJAS A4 (VISTA PREVIA E IMPRESIÓN) ===== */
+  #preview-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  /* Contenedor oculto para medición exacta de altura A4 */
+  #measure-sandbox {
+    position: fixed;
+    left: -99999px;
+    top: 0;
+    width: 186mm; /* 210mm - 12mm izq - 12mm der */
+    visibility: hidden;
+    pointer-events: none;
+    font-family: var(--doc-font);
+    font-size: var(--doc-size);
+    line-height: var(--doc-lh);
+  }
+
+  .a4-sheet {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+    padding: 10mm 12mm 15mm 12mm;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--doc-font);
+    font-size: var(--doc-size);
+    line-height: var(--doc-lh);
+    color: #111827;
+    page-break-after: always;
+    break-after: page;
+  }
+  .a4-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .a4-sheet.duplex-even {
+    padding-left: 10mm;
+    padding-right: 14mm;
+  }
+  .a4-sheet.duplex-odd {
+    padding-left: 14mm;
+    padding-right: 10mm;
+  }
+
+  .a4-sheet.blank-duplex {
+    justify-content: center;
+    align-items: center;
+    color: #94a3b8;
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+  }
+  .blank-label {
+    border: 1px dashed #cbd5e1;
+    padding: 10px 18px;
+    border-radius: 6px;
+    background: #f8fafc;
+  }
+
+  .sheet-body {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .sheet-footer {
+    position: absolute;
+    left: 12mm;
+    right: 12mm;
+    bottom: 7mm;
+    border-top: 0.75pt solid #475569;
+    padding-top: 2mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 7.8pt;
+    color: #475569;
+  }
+  .a4-sheet.duplex-even .sheet-footer { left: 10mm; right: 14mm; }
+  .a4-sheet.duplex-odd .sheet-footer { left: 14mm; right: 10mm; }
+
+  /* ===== ESTILOS INTERNOS DEL CUADERNILLO ===== */
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1.8pt solid var(--navy);
+    padding-bottom: 2.5mm;
+    margin-bottom: 3.5mm;
+    gap: 8mm;
+  }
+  .doc-header-left { flex: 1; }
+  .doc-dept {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    color: #475569;
+  }
+  .doc-asig {
+    font-family: "Courgette", Georgia, serif;
+    font-size: 14.5pt;
+    color: #1e3a5f;
+    margin: 0.5mm 0;
+    line-height: 1.15;
+  }
+  .doc-exam-title {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #334155;
+    font-weight: 600;
+  }
+  .doc-header-right {
+    text-align: right;
+    flex-shrink: 0;
+    font-family: "Inter", Arial, sans-serif;
+  }
+  .doc-prof {
+    font-size: 7.8pt;
+    color: #475569;
+    margin-bottom: 1.5mm;
+  }
+  .student-meta-pill {
+    display: inline-block;
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 8.8pt;
+    font-weight: 700;
+    padding: 1.2mm 3mm;
+    border-radius: 3px;
+    margin-bottom: 1.2mm;
+  }
+  .profile-badge {
+    display: block;
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1mm 2.8mm;
+    border-radius: 3px;
+    letter-spacing: 0.3px;
+    text-align: center;
+  }
+  .profile-recuperacion { background: #fee2e2; color: #991b1b; border: 0.75pt solid #fca5a5; }
+  .profile-refuerzo { background: #dbeafe; color: #1e40af; border: 0.75pt solid #93c5fd; }
+  .profile-consolidacion { background: #d1fae5; color: #065f46; border: 0.75pt solid #6ee7b7; }
+  .profile-ampliacion { background: #ede9fe; color: #5b21b6; border: 0.75pt solid #c4b5fd; }
+
+  .id-strip {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 3mm;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 8.3pt;
+  }
+  .id-strip td {
+    border: 0.75pt solid #334155;
+    padding: 1.4mm 2.4mm;
+  }
+
+  .cuad-title {
+    text-align: center;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 1.5mm 0 2mm;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .intro-box {
+    background: #f8fafc;
+    border-left: 3pt solid var(--navy);
+    border-top: 0.5pt solid #cbd5e1;
+    border-right: 0.5pt solid #cbd5e1;
+    border-bottom: 0.5pt solid #cbd5e1;
+    padding: 2.2mm 3.2mm;
+    margin-bottom: 3.5mm;
+    font-size: 0.92em;
+  }
+  .focos-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.8mm;
+    margin-top: 1.8mm;
+  }
+  .foco-chip {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 7.8pt;
+    font-weight: 600;
+    background: #fff;
+    border: 0.6pt solid #94a3b8;
+    border-radius: 3px;
+    padding: 0.6mm 2mm;
+    color: #1e293b;
+  }
+
+  .section-banner {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #fff;
+    background: var(--navy);
+    padding: 1.4mm 3mm;
+    border-radius: 3px;
+    margin: 2.5mm 0 2.5mm;
+    letter-spacing: 0.2px;
+  }
+  .section-banner.sec-practica { background: #1d4ed8; }
+  .section-banner.sec-ortografia { background: #0f766e; }
+  .section-banner.sec-ampliacion { background: #5b21b6; }
+  .section-banner.sec-autocorr { background: #475569; }
+
+  .teoria-card {
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2.8mm 3.4mm;
+    margin-bottom: 3mm;
+    background: #ffffff;
+  }
+  .teoria-title {
+    font-family: "Inter", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 9.6pt;
+    color: var(--navy);
+    border-bottom: 0.6pt solid #e2e8f0;
+    padding-bottom: 1mm;
+    margin-bottom: 1.8mm;
+  }
+  .ideas-list {
+    margin: 0 0 2mm 4.5mm;
+    padding: 0;
+  }
+  .ideas-list li {
+    margin-bottom: 1mm;
+  }
+  .error-box {
+    background: #fffbeb;
+    border-left: 2.5pt solid #d97706;
+    padding: 1.5mm 2.5mm;
+    margin: 1.8mm 0;
+    font-size: 0.92em;
+    color: #78350f;
+  }
+  .ejemplo-box {
+    background: #f0f9ff;
+    border: 0.6pt solid #7dd3fc;
+    border-radius: 3px;
+    padding: 2mm 2.8mm;
+    margin-top: 2mm;
+    font-size: 0.93em;
+  }
+  .ejemplo-box .ej-head {
+    font-family: "Inter", Arial, sans-serif;
+    font-weight: 700;
+    color: #0369a1;
+    font-size: 8.6pt;
+    margin-bottom: 1mm;
+    text-transform: uppercase;
+  }
+  .ejemplo-box ol {
+    margin: 1mm 0 0 4.5mm;
+    padding: 0;
+  }
+  .ejemplo-box ol li { margin-bottom: 0.8mm; }
+
+  /* ===== ACTIVIDADES (15 BLOQUES + TEXTO LIBRE) ===== */
+  .act-card {
+    border: 0.75pt solid #94a3b8;
+    border-radius: 4px;
+    padding: 2.8mm 3.4mm;
+    margin-bottom: 3.2mm;
+    background: #fff;
+  }
+  .act-enunciado {
+    margin-bottom: 2mm;
+  }
+  .act-num {
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .act-foco-tag {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 7.4pt;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    border: 0.5pt solid #cbd5e1;
+    padding: 0.3mm 1.8mm;
+    border-radius: 3px;
+    margin-left: 2mm;
+    vertical-align: middle;
+  }
+  .pista-box {
+    background: #f0fdf4;
+    border-left: 2.2pt solid #16a34a;
+    padding: 1.2mm 2.4mm;
+    margin: 1.4mm 0 2mm;
+    font-size: 0.88em;
+    color: #166534;
+    font-family: "Inter", Arial, sans-serif;
+  }
+
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.8mm 0;
+    font-size: 0.92em;
+  }
+  .doc-table th, .doc-table td {
+    border: 0.7pt solid #334155;
+    padding: 1.4mm 2mm;
+    text-align: left;
+    vertical-align: top;
+  }
+  .doc-table th {
+    background: #e2e8f0;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .rel-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5mm 0;
+  }
+  .rel-table td {
+    padding: 1.2mm 2mm;
+    vertical-align: top;
+    border-bottom: 0.4pt dotted #cbd5e1;
+  }
+  .rel-left { width: 38%; font-weight: 600; }
+  .rel-mid { width: 11%; text-align: center; white-space: nowrap; }
+  .rel-right { width: 51%; }
+
+  .banco-box {
+    border: 0.8pt solid #334155;
+    background: #f8fafc;
+    padding: 1.8mm 3mm;
+    text-align: center;
+    font-weight: 600;
+    margin: 1.5mm 0 2mm;
+    border-radius: 3px;
+  }
+  .lectura-box {
+    border-left: 3pt solid #475569;
+    background: #f8fafc;
+    padding: 2mm 3mm;
+    margin: 1.5mm 0 2mm;
+  }
+  .lectura-box.bulo {
+    border: 1pt dashed #dc2626;
+    border-left: 3pt solid #dc2626;
+    background: #fef2f2;
+  }
+
+  .vf-item, .ap-item, .intruso-item, .glos-item, .clas-item, .sec-item {
+    margin-bottom: 2mm;
+  }
+  .write-line {
+    border-bottom: 0.65pt solid #64748b;
+    height: 6.2mm;
+    width: 100%;
+    margin-top: 0.6mm;
+  }
+  .labeled-line {
+    display: flex;
+    align-items: flex-end;
+    gap: 2mm;
+    margin-top: 1mm;
+    min-height: 5.8mm;
+  }
+  .labeled-line span.lbl {
+    white-space: nowrap;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: #334155;
+  }
+  .labeled-line span.ln {
+    flex: 1;
+    border-bottom: 0.65pt solid #64748b;
+    height: 4.8mm;
+  }
+
+  .guia-pasos {
+    border: 0.7pt solid #64748b;
+    border-radius: 3px;
+    padding: 2mm 2.8mm;
+    margin-top: 1.8mm;
+    background: #fcfcfd;
+  }
+  .guia-row {
+    margin-bottom: 1.2mm;
+    font-size: 0.9em;
+  }
+  .guia-row strong { color: #1e3a5f; }
+  .espacio-blanco {
+    width: 100%;
+    border: 0.45pt dashed #cbd5e1;
+    border-radius: 2px;
+    margin-top: 1mm;
+  }
+
+  .comp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3mm;
+    margin-top: 1.5mm;
+  }
+  .comp-col {
+    border: 0.65pt solid #64748b;
+    border-radius: 3px;
+    padding: 2mm 2.5mm;
+  }
+  .comp-col h4 {
+    margin: 0 0 1.2mm;
+    font-size: 0.9em;
+    font-family: "Inter", Arial, sans-serif;
+    color: var(--navy);
+  }
+
+  .ort-card {
+    border: 0.75pt solid #0f766e;
+    border-radius: 4px;
+    padding: 2.4mm 3.2mm;
+    margin-bottom: 3mm;
+    background: #f0fdfa;
+  }
+  .ort-items-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 6mm;
+    margin-top: 2mm;
+  }
+
+  .autocorr-box {
+    border: 0.75pt dashed #475569;
+    background: #f8fafc;
+    border-radius: 4px;
+    padding: 2.2mm 3mm;
+    margin-top: 2.5mm;
+    font-size: 0.86em;
+  }
+
+  /* ===== VISTA 2: SOLUCIONARIO DOCENTE ===== */
+  .docente-student-head {
+    background: #1e3a5f;
+    color: #fff;
+    padding: 2mm 3.2mm;
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 9.4pt;
+    font-weight: 700;
+    margin: 3mm 0 2mm;
+  }
+  .sol-card {
+    border: 0.7pt solid #cbd5e1;
+    border-left: 3pt solid #059669;
+    border-radius: 4px;
+    padding: 2.2mm 3mm;
+    margin-bottom: 2.4mm;
+    background: #fff;
+    font-size: 0.92em;
+  }
+  .sol-paso {
+    margin: 1mm 0;
+  }
+  .sol-final {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    border: 0.5pt solid #86efac;
+    padding: 0.3mm 1.8mm;
+    border-radius: 3px;
+    font-weight: 700;
+    margin-left: 1.5mm;
+  }
+  .sol-nota-doc {
+    margin-top: 1.2mm;
+    font-size: 0.88em;
+    color: #92400e;
+    background: #fffbeb;
+    padding: 1mm 2mm;
+    border-radius: 3px;
+    font-family: "Inter", Arial, sans-serif;
+  }
+
+  sub, sup { line-height: 0; font-size: 74%; }
+  code {
+    font-family: "Roboto Mono", monospace;
+    background: #f1f5f9;
+    padding: 0 3px;
+    border-radius: 2px;
+    font-size: 0.92em;
+  }
+
+  /* ===== MODO IMPRESIÓN A4 EXACTO ===== */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  @media print {
+    body { background: #fff !important; }
+    .no-print { display: none !important; }
+    .workspace { max-width: none; margin: 0; padding: 0; }
+    #preview-container { gap: 0 !important; }
+    .a4-sheet {
+      margin: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .a4-sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .a4-sheet.blank-duplex .blank-label {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header no-print">
+  <div class="brand">
+    <div class="brand-badge">BG1 · FQ2</div>
+    <div>
+      <h1>Repaso y Ampliación · Compilador A4 Dúplex</h1>
+      <small>Ejecución 100 % local en navegador · Suite Docente LOMLOE (refuerzo-examenes-bg1-fq2)</small>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" id="btn-demo" title="Carga un ejemplo real de BG1 y FQ2 con Recuperación, Refuerzo y Ampliación">Cargar demo</button>
+    <button class="btn btn-light" id="btn-download-json" disabled>Descargar repasos_completo.json</button>
+    <button class="btn btn-success" id="btn-print" disabled>Imprimir / Guardar PDF</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="drop-zone no-print" id="drop-zone">
+    <h2>Arrastra aquí <code>repasos.json</code> o varios lotes <code>repasos_lote_*.json</code></h2>
+    <p>Puedes soltar varios archivos a la vez o añadir nuevos lotes progresivamente; se fusionan automáticamente por <strong>Examen N.º</strong>.</p>
+    <div class="drop-actions">
+      <button class="btn btn-primary" id="btn-pick-files" type="button">Seleccionar archivo(s) JSON</button>
+      <button class="btn btn-light" id="btn-add-files" type="button" style="display:none;">Añadir más lotes</button>
+      <button class="btn btn-danger" id="btn-clear" type="button" style="display:none;">Vaciar sesión</button>
+    </div>
+    <input type="file" id="file-input" accept=".json,application/json" multiple hidden>
+  </section>
+
+  <div class="alert-box no-print" id="alert-box"></div>
+
+  <section class="status-bar no-print" id="status-bar">
+    <div class="summary-pills" id="summary-pills"></div>
+
+    <div class="tabs-and-controls">
+      <div class="tabs">
+        <button class="tab-btn active" data-view="alumnado">1. Cuadernillos del Alumnado (A4 Dúplex)</button>
+        <button class="tab-btn" data-view="docente">2. Solucionario Docente de los Repasos</button>
+        <button class="tab-btn" data-view="editor">3. Editor JSON en vivo</button>
+      </div>
+      <div class="control-group">
+        <label for="filter-perfil">Filtrar perfil:</label>
+        <select id="filter-perfil">
+          <option value="todos">Todos los perfiles</option>
+          <option value="recuperacion">Solo Recuperación</option>
+          <option value="refuerzo">Solo Refuerzo</option>
+          <option value="consolidacion">Solo Consolidación</option>
+          <option value="ampliacion">Solo Ampliación</option>
+        </select>
+        <label for="filter-num">Ex. N.º:</label>
+        <select id="filter-num">
+          <option value="todos">Todos</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="control-group">
+        <label><input type="checkbox" id="opt-duplex" checked> Dúplex A4 (cara trasera en blanco por alumno)</label>
+      </div>
+      <div class="control-group">
+        <label><input type="checkbox" id="opt-pistas"> Mostrar pistas en actividades</label>
+      </div>
+      <div class="control-group">
+        <label><input type="checkbox" id="opt-autocorr"> Bloque de autocorrección en ficha alumno</label>
+      </div>
+      <div class="control-group">
+        <label><input type="checkbox" id="opt-nota" checked> Mostrar nota del examen</label>
+      </div>
+      <div class="control-group">
+        <label><input type="checkbox" id="opt-ort" checked> Refuerzo ortografía</label>
+      </div>
+      <div class="control-group">
+        <label for="opt-font">Fuente:</label>
+        <select id="opt-font">
+          <option value="Roboto Mono">Roboto Mono</option>
+          <option value="Inter">Inter</option>
+          <option value="Lexend">Lexend</option>
+          <option value="Atkinson Hyperlegible">Atkinson Hyperlegible</option>
+          <option value="Open Sans">Open Sans</option>
+          <option value="Arial">Arial</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="opt-size">pt:</label>
+        <input type="number" id="opt-size" min="8.5" max="15" step="0.5" value="10.5" style="width:62px;">
+      </div>
+      <div class="control-group">
+        <label for="opt-lh">Interl.:</label>
+        <input type="number" id="opt-lh" min="1.15" max="1.8" step="0.05" value="1.38" style="width:64px;">
+      </div>
+    </div>
+  </section>
+
+  <section class="editor-panel no-print" id="editor-panel">
+    <div class="editor-toolbar">
+      <strong>Editor JSON en vivo (modifica cualquier texto, ejercicio o solución y pulsa Aplicar):</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-light" id="btn-format-json" type="button">Formatear JSON</button>
+        <button class="btn btn-primary" id="btn-apply-json" type="button">Aplicar y recalcular páginas</button>
+      </div>
+    </div>
+    <textarea id="json-editor" spellcheck="false"></textarea>
+  </section>
+
+  <div id="measure-sandbox" aria-hidden="true"></div>
+  <section id="preview-container"></section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const state = {
+    data: null,
+    view: "alumnado",
+    loadedFiles: [],
+    loadedGoogleFonts: new Set(["Roboto Mono", "Inter", "Courgette", "Arial"])
+  };
+
+  const VALID_TYPES = new Set([
+    "relacionar", "huecos", "vf", "desarrollo", "tabla", "secuenciacion",
+    "intruso", "errores_texto", "comparacion", "glosario", "comentario",
+    "operaciones", "problema", "clasificacion", "apartados", "texto_libre"
+  ]);
+
+  const $ = (id) => document.getElementById(id);
+
+  function showAlert(msg, type = "warn") {
+    const box = $("alert-box");
+    box.className = "alert-box no-print visible alert-" + type;
+    box.innerHTML = msg;
+  }
+
+  function clearAlert() {
+    const box = $("alert-box");
+    box.className = "alert-box no-print";
+    box.innerHTML = "";
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtNum(val, dec = 2) {
+    if (val === null || val === undefined || isNaN(Number(val))) return "-";
+    return Number(val).toFixed(dec).replace(".", ",");
+  }
+
+  // Renderizado rico seguro: protege LaTeX ($...$ y $$...$$) y etiquetas HTML permitidas antes de aplicar Markdown
+  function renderRich(text) {
+    if (text === null || text === undefined) return "";
+    let s = String(text);
+
+    const mathStore = [];
+    s = s.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g, (m) => {
+      const idx = mathStore.push(m) - 1;
+      return `@@MATH_${idx}@@`;
+    });
+
+    const tagStore = [];
+    s = s.replace(/<\/?(sub|sup|strong|b|em|i|code|br)\s*\/?>/gi, (m) => {
+      const idx = tagStore.push(m) - 1;
+      return `@@TAG_${idx}@@`;
+    });
+
+    s = escapeHtml(s);
+
+    // Markdown básico
+    s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+    s = s.replace(/\r?\n/g, "<br>");
+
+    // Restaurar etiquetas seguras
+    s = s.replace(/@@TAG_(\d+)@@/g, (_, i) => tagStore[Number(i)] || "");
+
+    // Restaurar matemáticas
+    s = s.replace(/@@MATH_(\d+)@@/g, (_, i) => mathStore[Number(i)] || "");
+
+    return s;
+  }
+
+  function renderMathIn(el) {
+    if (typeof window.renderMathInElement === "function") {
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false,
+          strict: false
+        });
+      } catch (e) {
+        console.warn("KaTeX warning:", e);
+      }
+    }
+  }
+
+  async function ensureFontLoaded(fontName) {
+    if (!fontName || state.loadedGoogleFonts.has(fontName)) return;
+    const slug = fontName.trim().replace(/\s+/g, "+");
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?family=${slug}:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap`;
+    document.head.appendChild(link);
+    state.loadedGoogleFonts.add(fontName);
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+  }
+
+  function applyTypographyVars() {
+    const font = $("opt-font").value || "Roboto Mono";
+    const size = parseFloat($("opt-size").value) || 10.5;
+    const lh = parseFloat($("opt-lh").value) || 1.38;
+    const fallback = font === "Roboto Mono" ? "monospace" : "sans-serif";
+    document.documentElement.style.setProperty("--doc-font", `"${font}", ${fallback}`);
+    document.documentElement.style.setProperty("--doc-size", `${size}pt`);
+    document.documentElement.style.setProperty("--doc-lh", String(lh));
+    return ensureFontLoaded(font);
+  }
+
+  // ===== FUSIÓN Y VALIDACIÓN DE LOTES =====
+  function mergeDatasets(datasets) {
+    const base = JSON.parse(JSON.stringify(datasets[0]));
+    if (!base.config) base.config = {};
+    if (!Array.isArray(base.cuadernillos)) base.cuadernillos = [];
+    if (!Array.isArray(base.alumnos_omitidos)) base.alumnos_omitidos = [];
+
+    const byNum = new Map();
+    const omitByNum = new Map();
+
+    datasets.forEach((ds) => {
+      if (ds.config && !base.config.titulo_examen) {
+        base.config = Object.assign({}, base.config, ds.config);
+      }
+      (ds.cuadernillos || []).forEach((c) => {
+        byNum.set(String(c.num), c);
+      });
+      (ds.alumnos_omitidos || []).forEach((o) => {
+        omitByNum.set(String(o.num), o);
+      });
+    });
+
+    // Si un alumno aparece en cuadernillos, no debe figurar en omitidos
+    byNum.forEach((_, k) => omitByNum.delete(k));
+
+    const sortKey = (a, b) => {
+      const na = Number(a.num), nb = Number(b.num);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return String(a.num).localeCompare(String(b.num), "es", { numeric: true });
+    };
+
+    base.cuadernillos = Array.from(byNum.values()).sort(sortKey);
+    base.alumnos_omitidos = Array.from(omitByNum.values()).sort(sortKey);
+    return base;
+  }
+
+  function validateDataset(data) {
+    const warnings = [];
+    if (!data || typeof data !== "object") {
+      return { ok: false, errors: ["El archivo no contiene un objeto JSON válido."], warnings };
+    }
+    const errors = [];
+    if (!data.config) errors.push("Falta el bloque obligatorio 'config'.");
+    if (!Array.isArray(data.cuadernillos)) errors.push("Falta el array obligatorio 'cuadernillos'.");
+
+    if (Array.isArray(data.cuadernillos)) {
+      data.cuadernillos.forEach((c, idx) => {
+        if (c.num === undefined || c.num === null) warnings.push(`Cuadernillo #${idx + 1} sin 'num'.`);
+        if (!Array.isArray(c.actividades) || c.actividades.length === 0) {
+          warnings.push(`Examen N.º ${c.num}: no contiene actividades prácticas.`);
+        } else {
+          c.actividades.forEach((act) => {
+            if (!VALID_TYPES.has(act.tipo)) {
+              warnings.push(`Examen N.º ${c.num}, Act. ${act.numero}: tipo desconocido '${act.tipo}' (se renderizará como texto_libre).`);
+            }
+            if (!act.solucion) {
+              warnings.push(`Examen N.º ${c.num}, Act. ${act.numero}: falta bloque 'solucion' para la vista docente.`);
+            }
+          });
+        }
+      });
+    }
+    return { ok: errors.length === 0, errors, warnings };
+  }
+
+  function syncControlsFromConfig(cfg) {
+    if (!cfg) return;
+    if (cfg.doble_cara !== undefined) $("opt-duplex").checked = Boolean(cfg.doble_cara);
+    const op = cfg.opciones_repaso || {};
+    $("opt-pistas").checked = op.modo_soluciones === "pistas_alumno_solucion_docente";
+    $("opt-autocorr").checked = op.modo_soluciones === "incluir_autocorreccion";
+    if (op.incluir_ortografia !== undefined) $("opt-ort").checked = Boolean(op.incluir_ortografia);
+
+    if (cfg.tipografia) {
+      const f = cfg.tipografia.fuente;
+      if (f) {
+        const sel = $("opt-font");
+        if (!Array.from(sel.options).some((o) => o.value === f)) {
+          const opt = document.createElement("option");
+          opt.value = f;
+          opt.textContent = f;
+          sel.appendChild(opt);
+        }
+        sel.value = f;
+      }
+      if (cfg.tipografia.tamano_pt) $("opt-size").value = cfg.tipografia.tamano_pt;
+      if (cfg.tipografia.interlineado) $("opt-lh").value = cfg.tipografia.interlineado;
+    }
+  }
+
+  function updateSummaryAndFilters() {
+    const data = state.data;
+    if (!data) return;
+    const cuads = data.cuadernillos || [];
+    const omit = data.alumnos_omitidos || [];
+    const counts = { recuperacion: 0, refuerzo: 0, consolidacion: 0, ampliacion: 0 };
+    cuads.forEach((c) => {
+      const p = c.perfil || "refuerzo";
+      counts[p] = (counts[p] || 0) + 1;
+    });
+
+    const cfg = data.config || {};
+    const pills = [
+      `<span class="pill"><strong>${escapeHtml(cfg.codigo_asignatura || "")}</strong> · ${escapeHtml(cfg.titulo_examen || "Sin título")}</span>`,
+      `<span class="pill">Cuadernillos: <strong>${cuads.length}</strong></span>`
+    ];
+    if (counts.recuperacion) pills.push(`<span class="pill pill-rec">Recuperación: ${counts.recuperacion}</span>`);
+    if (counts.refuerzo) pills.push(`<span class="pill pill-ref">Refuerzo: ${counts.refuerzo}</span>`);
+    if (counts.consolidacion) pills.push(`<span class="pill pill-con">Consolidación: ${counts.consolidacion}</span>`);
+    if (counts.ampliacion) pills.push(`<span class="pill pill-amp">Ampliación: ${counts.ampliacion}</span>`);
+    if (omit.length) pills.push(`<span class="pill pill-omi">Omitidos: ${omit.length}</span>`);
+    if (state.loadedFiles.length > 1) {
+      pills.push(`<span class="pill">Lotes fusionados: ${state.loadedFiles.length}</span>`);
+    }
+    $("summary-pills").innerHTML = pills.join("");
+
+    const selNum = $("filter-num");
+    const prev = selNum.value;
+    selNum.innerHTML = `<option value="todos">Todos</option>` + cuads.map((c) =>
+      `<option value="${escapeHtml(String(c.num))}">Ex. ${escapeHtml(String(c.num))} (Mod. ${escapeHtml(String(c.modelo || "-"))})</option>`
+    ).join("");
+    if (Array.from(selNum.options).some((o) => o.value === prev)) selNum.value = prev;
+
+    $("status-bar").classList.add("visible");
+    $("btn-print").disabled = false;
+    $("btn-download-json").disabled = false;
+    $("btn-add-files").style.display = "inline-flex";
+    $("btn-clear").style.display = "inline-flex";
+  }
+
+  // ===== RENDERIZADORES DE BLOQUES ESTRUCTURALES =====
+  function renderLines(n) {
+    const count = Math.max(0, Number(n) || 0);
+    return Array.from({ length: count }, () => `<div class="write-line"></div>`).join("");
+  }
+
+  function renderLabeledLines(label, n = 1) {
+    let html = `<div class="labeled-line"><span class="lbl">${label}</span><span class="ln"></span></div>`;
+    if (n > 1) html += renderLines(n - 1);
+    return html;
+  }
+
+  function renderTableHTML(tbl, alturaMm) {
+    if (!tbl) return "";
+    const styleCell = alturaMm ? ` style="height:${Number(alturaMm)}mm;"` : "";
+    const thead = Array.isArray(tbl.cabeceras) && tbl.cabeceras.length
+      ? `<thead><tr>${tbl.cabeceras.map((h) => `<th>${renderRich(h)}</th>`).join("")}</tr></thead>`
+      : "";
+    const tbody = `<tbody>${(tbl.filas || []).map((row) =>
+      `<tr>${(row || []).map((cell) => `<td${styleCell}>${renderRich(cell)}</td>`).join("")}</tr>`
+    ).join("")}</tbody>`;
+    return `<table class="doc-table">${thead}${tbody}</table>`;
+  }
+
+  function renderActividadBody(act) {
+    const tipo = VALID_TYPES.has(act.tipo) ? act.tipo : "texto_libre";
+    switch (tipo) {
+      case "relacionar": {
+        const izq = act.columna_izquierda || [];
+        const der = act.columna_derecha || [];
+        const len = Math.max(izq.length, der.length);
+        let rows = "";
+        for (let i = 0; i < len; i++) {
+          rows += `<tr>
+            <td class="rel-left">${renderRich(izq[i] || "")}</td>
+            <td class="rel-mid">(&nbsp;&nbsp;&nbsp;)</td>
+            <td class="rel-right">${renderRich(der[i] || "")}</td>
+          </tr>`;
+        }
+        return `<table class="rel-table"><tbody>${rows}</tbody></table>`;
+      }
+
+      case "huecos": {
+        const banco = Array.isArray(act.banco_palabras) && act.banco_palabras.length
+          ? `<div class="banco-box">${act.banco_palabras.map((w) => renderRich(w)).join(" &nbsp;·&nbsp; ")}</div>`
+          : "";
+        return `${banco}<div style="line-height:1.65;">${renderRich(act.texto || "")}</div>`;
+      }
+
+      case "vf": {
+        return (act.afirmaciones || []).map((af) => `
+          <div class="vf-item">
+            <div><strong>${escapeHtml(af.letra || "")})</strong> [___] ${renderRich(af.texto || "")}</div>
+            ${renderLabeledLines("Corrección:", 1)}
+          </div>
+        `).join("");
+      }
+
+      case "desarrollo": {
+        const cuerpo = act.cuerpo ? `<div style="margin-bottom:1.5mm;">${renderRich(act.cuerpo)}</div>` : "";
+        return cuerpo + renderLines(act.lineas_respuesta ?? 4);
+      }
+
+      case "tabla": {
+        return renderTableHTML({ cabeceras: act.cabeceras, filas: act.filas }, act.altura_fila_mm) +
+          renderLines(act.lineas_respuesta ?? 0);
+      }
+
+      case "secuenciacion": {
+        const els = act.elementos || [];
+        if (act.formato === "linea") {
+          return `<div class="banco-box">${els.map((e) => renderRich(e)).join(" &nbsp;/&nbsp; ")}</div>` +
+            renderLabeledLines("Orden correcto:", 1 + (Number(act.lineas_extra) || 0));
+        }
+        return els.map((e) => `<div class="sec-item">[___] &nbsp;${renderRich(e)}</div>`).join("");
+      }
+
+      case "intruso": {
+        const lins = act.lineas_justificacion ?? 1;
+        return (act.series || []).map((s) => `
+          <div class="intruso-item">
+            <div><strong>${escapeHtml(s.letra || "")})</strong> ${(s.terminos || []).map((t) => renderRich(t)).join(" &nbsp;·&nbsp; ")}</div>
+            ${renderLabeledLines("Justificación:", lins)}
+          </div>
+        `).join("");
+      }
+
+      case "errores_texto": {
+        const n = act.num_errores ?? act.lineas_correccion ?? 4;
+        let lines = "";
+        for (let i = 1; i <= n; i++) lines += renderLabeledLines(`Error ${i} y corrección:`, 1);
+        return `<div class="lectura-box">${renderRich(act.texto || "")}</div>${lines}`;
+      }
+
+      case "comparacion": {
+        const nSem = act.num_semejanzas ?? 2;
+        const nDif = act.num_diferencias ?? 2;
+        let semHtml = "";
+        for (let i = 1; i <= nSem; i++) semHtml += renderLabeledLines(`${i}.`, 1);
+        let difHtml = "";
+        for (let i = 1; i <= nDif; i++) difHtml += renderLabeledLines(`${i}.`, 1);
+        return `
+          <div style="margin-bottom:1.2mm;"><strong>Conceptos:</strong> ${renderRich(act.concepto_a || "")} &nbsp;vs.&nbsp; ${renderRich(act.concepto_b || "")}</div>
+          <div class="comp-grid">
+            <div class="comp-col"><h4>Semejanzas</h4>${semHtml}</div>
+            <div class="comp-col"><h4>Diferencias</h4>${difHtml}</div>
+          </div>`;
+      }
+
+      case "glosario": {
+        return (act.items || []).map((it) => `
+          <div class="glos-item">
+            <div><strong>${escapeHtml(it.letra || "")})</strong> ${renderRich(it.definicion || "")}</div>
+            ${renderLabeledLines("Término:", 1)}
+          </div>
+        `).join("");
+      }
+
+      case "comentario": {
+        const cls = act.estilo_lectura === "bulo" ? "lectura-box bulo" : "lectura-box";
+        const tbl = act.tabla_apoyo ? renderTableHTML(act.tabla_apoyo) : "";
+        const aps = (act.apartados || []).map((ap) => `
+          <div class="ap-item">
+            <div><strong>${escapeHtml(ap.letra || "")})</strong> ${renderRich(ap.texto || "")}</div>
+            ${renderLines(ap.lineas_respuesta ?? 2)}
+          </div>
+        `).join("");
+        return `<div class="${cls}">${renderRich(act.texto_lectura || "")}</div>${tbl}${aps}`;
+      }
+
+      case "operaciones": {
+        const esp = Number(act.espacio_apartado_mm ?? 11);
+        return (act.apartados || []).map((ap) => `
+          <div class="ap-item">
+            <div><strong>${escapeHtml(ap.letra || "")})</strong> ${renderRich(ap.texto || "")}</div>
+            <div class="espacio-blanco" style="height:${esp}mm;"></div>
+          </div>
+        `).join("");
+      }
+
+      case "problema": {
+        return (act.problemas || []).map((pr) => {
+          const pref = pr.letra ? `<strong>${escapeHtml(pr.letra)})</strong> ` : "";
+          const guia = pr.mostrar_guia_pasos !== false;
+          if (guia) {
+            const esp = Number(pr.espacio_calculo_mm ?? 16);
+            return `
+              <div class="ap-item">
+                <div>${pref}${renderRich(pr.enunciado || "")}</div>
+                <div class="guia-pasos">
+                  ${renderLabeledLines("Datos:", 1)}
+                  ${renderLabeledLines("Fórmula / Procedimiento:", 1)}
+                  <div class="guia-row" style="margin-top:1.2mm;"><strong>Cálculo:</strong><div class="espacio-blanco" style="height:${esp}mm;"></div></div>
+                  ${renderLabeledLines("Resultado (con unidades):", 1)}
+                </div>
+              </div>`;
+          }
+          return `<div class="ap-item"><div>${pref}${renderRich(pr.enunciado || "")}</div>${renderLines(pr.lineas_respuesta ?? 4)}</div>`;
+        }).join("");
+      }
+
+      case "clasificacion": {
+        const cats = Array.isArray(act.categorias) && act.categorias.length
+          ? `<div class="banco-box">Categorías: ${act.categorias.map((c) => renderRich(c)).join(" &nbsp;|&nbsp; ")}</div>`
+          : "";
+        const lins = act.lineas_justificacion ?? 1;
+        return cats + (act.items || []).map((it) => `
+          <div class="clas-item">
+            <div><strong>${escapeHtml(it.letra || "")})</strong> ${renderRich(it.texto || "")}</div>
+            ${renderLabeledLines("Categoría y justificación:", lins)}
+          </div>
+        `).join("");
+      }
+
+      case "apartados": {
+        return (act.apartados || []).map((ap) => `
+          <div class="ap-item">
+            <div><strong>${escapeHtml(ap.letra || "")})</strong> ${renderRich(ap.texto || "")}</div>
+            ${renderLines(ap.lineas_respuesta ?? 2)}
+          </div>
+        `).join("");
+      }
+
+      case "texto_libre":
+      default: {
+        const cont = act.contenido ? `<div style="margin-bottom:1.8mm;">${renderRich(act.contenido)}</div>` : "";
+        const esp = act.espacio_libre_mm ? `<div class="espacio-blanco" style="height:${Number(act.espacio_libre_mm)}mm;"></div>` : "";
+        const lins = renderLines(act.lineas_respuesta ?? 0);
+        return cont + esp + lins;
+      }
+    }
+  }
+
+  function profileLabel(perfil) {
+    const map = {
+      recuperacion: "Plan de Recuperación",
+      refuerzo: "Plan de Refuerzo",
+      consolidacion: "Ficha de Consolidación",
+      ampliacion: "Cuadernillo de Ampliación"
+    };
+    return map[perfil] || "Plan de Repaso";
+  }
+
+  // ===== CONSTRUCCIÓN DE BLOQUES ATÓMICOS POR ALUMNO (VISTA 1) =====
+  function buildStudentBlocks(cfg, cuad) {
+    const blocks = [];
+    const perfil = cuad.perfil || "refuerzo";
+    const showNota = $("opt-nota").checked;
+    const showPistas = $("opt-pistas").checked;
+    const showAutocorr = $("opt-autocorr").checked;
+    const showOrt = $("opt-ort").checked;
+
+    const notaTxt = showNota && cuad.nota_final !== undefined && cuad.nota_final !== null
+      ? ` · Nota: ${fmtNum(cuad.nota_final)} / ${fmtNum(cfg.nota_maxima ?? 10, 0)}`
+      : "";
+
+    // Bloque 0: Cabecera + ficha identificación + mapa de focos
+    const focosHtml = (cuad.focos_detectados || []).map((f) => {
+      const orig = Array.isArray(f.preguntas_origen) && f.preguntas_origen.length ? ` (${f.preguntas_origen.join(", ")})` : "";
+      const pct = (f.logro_pct !== undefined && f.logro_pct !== null && perfil !== "ampliacion") ? ` · ${f.logro_pct} %` : "";
+      return `<span class="foco-chip">${renderRich(f.titulo)}${escapeHtml(orig)}${escapeHtml(pct)}</span>`;
+    }).join("");
+
+    blocks.push(`
+      <div class="atomic-block">
+        <div class="doc-header">
+          <div class="doc-header-left">
+            <div class="doc-dept">${escapeHtml(cfg.centro || "")} · ${escapeHtml(cfg.departamento || "")}</div>
+            <div class="doc-asig">${escapeHtml(cfg.asignatura || cfg.codigo_asignatura || "")}</div>
+            <div class="doc-exam-title">${escapeHtml(cfg.titulo_examen || "")}${cfg.fecha ? " (" + escapeHtml(cfg.fecha) + ")" : ""}</div>
+          </div>
+          <div class="doc-header-right">
+            <div class="doc-prof">${escapeHtml(cfg.profesor || "")} ${escapeHtml(cfg.anio || "")}</div>
+            <div class="student-meta-pill">Examen N.º ${escapeHtml(String(cuad.num))} · Mod. ${escapeHtml(String(cuad.modelo || "-"))}${escapeHtml(notaTxt)}</div>
+            <span class="profile-badge profile-${escapeHtml(perfil)}">${escapeHtml(profileLabel(perfil))}</span>
+          </div>
+        </div>
+        <table class="id-strip">
+          <tr>
+            <td style="width:48%;"><strong>Nombre y apellidos:</strong></td>
+            <td style="width:20%;"><strong>Grupo:</strong></td>
+            <td style="width:16%;"><strong>Fecha:</strong></td>
+            <td style="width:16%;"><strong>Ex. N.º:</strong> ${escapeHtml(String(cuad.num))}</td>
+          </tr>
+        </table>
+        <div class="cuad-title">${escapeHtml(cuad.titulo_cuadernillo || profileLabel(perfil))}</div>
+        <div class="intro-box">
+          <div>${renderRich(cuad.mensaje_inicial || "")}</div>
+          ${focosHtml ? `<div class="focos-chips">${focosHtml}</div>` : ""}
+        </div>
+      </div>
+    `);
+
+    // Bloque 1: Teoría esencial
+    const teorias = cuad.bloques_teoria || [];
+    if (teorias.length) {
+      const bannerCls = perfil === "ampliacion" ? "section-banner sec-ampliacion" : "section-banner";
+      const bannerTxt = perfil === "ampliacion"
+        ? "1. PROFUNDIZACIÓN TEÓRICA — Más allá del aula"
+        : "1. TEORÍA ESENCIAL — Lo que debes repasar";
+
+      teorias.forEach((t, idx) => {
+        const ideas = (t.ideas_clave || []).map((ic) => `<li>${renderRich(ic)}</li>`).join("");
+        const errHtml = t.error_a_evitar
+          ? `<div class="error-box"><strong>${perfil === "ampliacion" ? "Conexión clave:" : "Punto clave a evitar:"}</strong> ${renderRich(t.error_a_evitar)}</div>`
+          : "";
+        const tblHtml = t.tabla_resumen ? renderTableHTML(t.tabla_resumen) : "";
+        let ejHtml = "";
+        if (t.ejemplo_resuelto) {
+          const pasos = (t.ejemplo_resuelto.pasos || []).map((p) => `<li>${renderRich(p)}</li>`).join("");
+          ejHtml = `
+            <div class="ejemplo-box">
+              <div class="ej-head">Ejemplo resuelto paso a paso</div>
+              <div><strong>Enunciado:</strong> ${renderRich(t.ejemplo_resuelto.enunciado || "")}</div>
+              ${pasos ? `<ol>${pasos}</ol>` : ""}
+            </div>`;
+        }
+        blocks.push(`
+          <div class="atomic-block">
+            ${idx === 0 ? `<div class="${bannerCls}">${bannerTxt}</div>` : ""}
+            <div class="teoria-card">
+              <div class="teoria-title">${renderRich(t.foco || "Foco " + (idx + 1))}</div>
+              ${ideas ? `<ul class="ideas-list">${ideas}</ul>` : ""}
+              ${errHtml}
+              ${tblHtml}
+              ${ejHtml}
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    // Bloque 2: Actividades prácticas
+    const acts = cuad.actividades || [];
+    if (acts.length) {
+      const bannerCls = perfil === "ampliacion" ? "section-banner sec-ampliacion" : "section-banner sec-practica";
+      const bannerTxt = perfil === "ampliacion"
+        ? "2. RETOS DE AMPLIACIÓN — Aplica e investiga"
+        : "2. PRÁCTICA GUIADA — Ahora practica tú";
+
+      acts.forEach((act, idx) => {
+        const pistaHtml = showPistas && act.pista
+          ? `<div class="pista-box"><strong>Pista:</strong> ${renderRich(act.pista)}</div>`
+          : "";
+        blocks.push(`
+          <div class="atomic-block">
+            ${idx === 0 ? `<div class="${bannerCls}">${bannerTxt}</div>` : ""}
+            <div class="act-card">
+              <div class="act-enunciado">
+                <span class="act-num">Actividad ${escapeHtml(String(act.numero ?? idx + 1))}.</span>
+                ${renderRich(act.enunciado || "")}
+                ${act.foco ? `<span class="act-foco-tag">${escapeHtml(act.foco)}</span>` : ""}
+              </div>
+              ${pistaHtml}
+              ${renderActividadBody(act)}
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    // Bloque 3: Micro-refuerzo de ortografía científica
+    const ort = cuad.refuerzo_ortografia;
+    if (showOrt && ort && ort.incluir && Array.isArray(ort.palabras) && ort.palabras.length) {
+      const rows = ort.palabras.map((p) => [
+        `<code>${escapeHtml(p.error || "")}</code>`,
+        `<strong>${escapeHtml(p.correcta || "")}</strong>${p.es_cientifica ? " <em>(término científico)</em>" : ""}`,
+        renderRich(p.regla || "")
+      ]);
+      const tblOrt = renderTableHTML({ cabeceras: ["Escribiste", "Forma correcta", "Clave ortográfica"], filas: rows });
+      let ejOrt = "";
+      if (ort.ejercicio && Array.isArray(ort.ejercicio.items) && ort.ejercicio.items.length) {
+        const itemsHtml = ort.ejercicio.items.map((it, i) => `
+          <div>
+            <strong>${i + 1}.</strong> <code>${escapeHtml(it.prompt || "")}</code> → ______________________
+          </div>
+        `).join("");
+        ejOrt = `
+          <div style="margin-top:2mm;"><strong>Mini-práctica:</strong> ${renderRich(ort.ejercicio.enunciado || "")}</div>
+          <div class="ort-items-grid">${itemsHtml}</div>
+        `;
+      }
+      blocks.push(`
+        <div class="atomic-block">
+          <div class="section-banner sec-ortografia">3. ORTOGRAFÍA CIENTÍFICA — Fija las palabras clave</div>
+          <div class="ort-card">
+            ${tblOrt}
+            ${ejOrt}
+          </div>
+        </div>
+      `);
+    }
+
+    // Bloque 4 (OPCIONAL): Autocorrección compacta al final de la ficha del alumno
+    if (showAutocorr && acts.length) {
+      const resItems = acts.map((act, idx) => {
+        const sol = act.solucion || {};
+        const partes = [];
+        if (sol.respuesta_resumen) partes.push(renderRich(sol.respuesta_resumen));
+        if (Array.isArray(sol.pasos) && sol.pasos.length) {
+          partes.push(sol.pasos.map((p) =>
+            `<strong>${escapeHtml(p.apartado || "")}:</strong> ${renderRich(p.respuesta_final || p.desarrollo || "")}`
+          ).join(" · "));
+        }
+        return `<div><strong>Act. ${escapeHtml(String(act.numero ?? idx + 1))}:</strong> ${partes.join(" — ") || "(Sin clave)"}</div>`;
+      }).join("");
+
+      let ortClave = "";
+      if (showOrt && ort && ort.incluir && ort.ejercicio && Array.isArray(ort.ejercicio.items) && ort.ejercicio.items.length) {
+        ortClave = `<div style="margin-top:1.2mm;"><strong>Ortografía:</strong> ${ort.ejercicio.items.map((it, i) => `${i + 1}. ${escapeHtml(it.solucion || "")}`).join(" · ")}</div>`;
+      }
+
+      blocks.push(`
+        <div class="atomic-block">
+          <div class="section-banner sec-autocorr">CLAVE DE AUTOCORRECCIÓN (Comprueba solo al terminar)</div>
+          <div class="autocorr-box">
+            ${resItems}
+            ${ortClave}
+          </div>
+        </div>
+      `);
+    }
+
+    return blocks;
+  }
+
+  // ===== CONSTRUCCIÓN DE BLOQUES PARA VISTA 2: SOLUCIONARIO DOCENTE =====
+  function buildTeacherBlocks(cfg, cuads, omitidos) {
+    const blocks = [];
+
+    // Portadilla / resumen docente
+    const summaryRows = cuads.map((c) => [
+      `<strong>Ex. ${escapeHtml(String(c.num))}</strong>`,
+      escapeHtml(String(c.modelo || "-")),
+      fmtNum(c.nota_final),
+      escapeHtml(profileLabel(c.perfil || "refuerzo")),
+      String((c.actividades || []).length),
+      (c.focos_detectados || []).map((f) => escapeHtml(f.titulo)).join("; ")
+    ]);
+
+    blocks.push(`
+      <div class="atomic-block">
+        <div class="doc-header">
+          <div class="doc-header-left">
+            <div class="doc-dept">${escapeHtml(cfg.centro || "")} · ${escapeHtml(cfg.departamento || "")}</div>
+            <div class="doc-asig">Solucionario Docente de Repasos · ${escapeHtml(cfg.codigo_asignatura || "")}</div>
+            <div class="doc-exam-title">${escapeHtml(cfg.titulo_examen || "")}${cfg.fecha ? " (" + escapeHtml(cfg.fecha) + ")" : ""}</div>
+          </div>
+          <div class="doc-header-right">
+            <div class="doc-prof">${escapeHtml(cfg.profesor || "")} ${escapeHtml(cfg.anio || "")}</div>
+            <div class="student-meta-pill">Uso exclusivo docente · ${cuads.length} cuadernillos</div>
+          </div>
+        </div>
+        <div class="section-banner">RESUMEN DE CUADERNILLOS GENERADOS</div>
+        ${renderTableHTML({ cabeceras: ["Ex.", "Mod.", "Nota", "Perfil", "Acts.", "Focos trabajados"], filas: summaryRows })}
+      </div>
+    `);
+
+    if (Array.isArray(omitidos) && omitidos.length) {
+      const omitRows = omitidos.map((o) => [
+        `Ex. ${escapeHtml(String(o.num))}`,
+        escapeHtml(String(o.modelo || "-")),
+        fmtNum(o.nota_final),
+        renderRich(o.motivo || "Omitido según criterio docente.")
+      ]);
+      blocks.push(`
+        <div class="atomic-block">
+          <div class="section-banner sec-autocorr">ALUMNADO SIN CUADERNILLO ASIGNADO (${omitidos.length})</div>
+          ${renderTableHTML({ cabeceras: ["Ex.", "Mod.", "Nota", "Motivo"], filas: omitRows })}
+        </div>
+      `);
+    }
+
+    // Soluciones detalladas alumno a alumno
+    cuads.forEach((c) => {
+      const headHtml = `
+        <div class="docente-student-head">
+          <span>Examen N.º ${escapeHtml(String(c.num))} · Modelo ${escapeHtml(String(c.modelo || "-"))} · ${escapeHtml(profileLabel(c.perfil || "refuerzo"))}</span>
+          <span>Nota original: ${fmtNum(c.nota_final)} / ${fmtNum(cfg.nota_maxima ?? 10, 0)}</span>
+        </div>
+      `;
+
+      const acts = c.actividades || [];
+      acts.forEach((act, idx) => {
+        const sol = act.solucion || {};
+        const pasosHtml = (sol.pasos || []).map((p) => `
+          <div class="sol-paso">
+            <strong>${escapeHtml(p.apartado || "Solución")}:</strong> ${renderRich(p.desarrollo || "")}
+            ${p.respuesta_final ? `<span class="sol-final">${renderRich(p.respuesta_final)}</span>` : ""}
+          </div>
+        `).join("");
+        const tblHtml = sol.tabla_resuelta ? renderTableHTML(sol.tabla_resuelta) : "";
+        const resHtml = sol.respuesta_resumen ? `<div style="margin-bottom:1mm;"><strong>Resumen:</strong> ${renderRich(sol.respuesta_resumen)}</div>` : "";
+        const notaDoc = sol.nota_docente ? `<div class="sol-nota-doc"><strong>Nota docente:</strong> ${renderRich(sol.nota_docente)}</div>` : "";
+
+        blocks.push(`
+          <div class="atomic-block">
+            ${idx === 0 ? headHtml : ""}
+            <div class="sol-card">
+              <div style="margin-bottom:1mm;"><strong>Act. ${escapeHtml(String(act.numero ?? idx + 1))} (${escapeHtml(act.tipo || "")}):</strong> ${renderRich(act.enunciado || "")}</div>
+              ${resHtml}
+              ${tblHtml}
+              ${pasosHtml || (!tblHtml && !resHtml ? "<em>Sin solución registrada en el JSON.</em>" : "")}
+              ${notaDoc}
+            </div>
+          </div>
+        `);
+      });
+
+      const ort = c.refuerzo_ortografia;
+      if (ort && ort.incluir && ort.ejercicio && Array.isArray(ort.ejercicio.items) && ort.ejercicio.items.length) {
+        blocks.push(`
+          <div class="atomic-block">
+            <div class="sol-card" style="border-left-color:#0f766e;">
+              <strong>Solución micro-ejercicio ortografía (Ex. ${escapeHtml(String(c.num))}):</strong>
+              ${ort.ejercicio.items.map((it, i) => `${i + 1}. <code>${escapeHtml(it.prompt || "")}</code> → <strong>${escapeHtml(it.solucion || "")}</strong>`).join(" &nbsp;·&nbsp; ")}
+            </div>
+          </div>
+        `);
+      }
+    });
+
+    return blocks;
+  }
+
+  // ===== MOTOR DE PAGINACIÓN A4 DÚPLEX (CON NUMERACIÓN INDEPENDIENTE 1 / N) =====
+  function paginateBlocks(blocksHtml, options) {
+    const sandbox = $("measure-sandbox");
+    sandbox.innerHTML = "";
+    // Altura útil dentro de 297mm: 297 - 10mm (top) - 15mm (bottom footer zone) = 272mm
+    // Medimos 270mm en píxeles reales del navegador actual para precisión exacta
+    const ruler = document.createElement("div");
+    ruler.style.height = "268mm";
+    sandbox.appendChild(ruler);
+    const maxBodyHeightPx = ruler.getBoundingClientRect().height;
+    sandbox.innerHTML = "";
+
+    const pages = [[]];
+    let currentHeight = 0;
+
+    for (const html of blocksHtml) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = html.trim();
+      const el = wrapper.firstElementChild;
+      if (!el) continue;
+
+      sandbox.appendChild(el);
+      renderMathIn(el);
+      const rect = el.getBoundingClientRect();
+      const style = window.getComputedStyle(el);
+      const h = rect.height + parseFloat(style.marginTop || 0) + parseFloat(style.marginBottom || 0);
+      sandbox.removeChild(el);
+
+      if (pages[pages.length - 1].length > 0 && (currentHeight + h) > maxBodyHeightPx) {
+        pages.push([html]);
+        currentHeight = h;
+      } else {
+        pages[pages.length - 1].push(html);
+        currentHeight += h;
+      }
+    }
+
+    const totalPages = pages.length;
+    const sheetElements = [];
+
+    pages.forEach((pageBlocks, idx) => {
+      const pageNum = idx + 1;
+      const sheet = document.createElement("article");
+      sheet.className = "a4-sheet " + (options.duplex ? (pageNum % 2 === 1 ? "duplex-odd" : "duplex-even") : "");
+
+      const body = document.createElement("div");
+      body.className = "sheet-body";
+      body.innerHTML = pageBlocks.join("");
+
+      const footer = document.createElement("footer");
+      footer.className = "sheet-footer";
+      footer.innerHTML = `
+        <span>${escapeHtml(options.footerLeft || "CC BY-NC-SA 4.0")}</span>
+        <span>${escapeHtml(options.footerCenter || "")}</span>
+        <span><strong>${pageNum} / ${totalPages}</strong></span>
+      `;
+
+      sheet.appendChild(body);
+      sheet.appendChild(footer);
+      renderMathIn(body);
+      sheetElements.push(sheet);
+    });
+
+    if (options.duplex && options.insertBlankIfOdd && totalPages % 2 === 1) {
+      const blank = document.createElement("article");
+      blank.className = "a4-sheet blank-duplex duplex-even";
+      blank.innerHTML = `<div class="blank-label">Cara trasera en blanco automática (separación dúplex · ${escapeHtml(options.footerCenter || "")})</div>`;
+      sheetElements.push(blank);
+    }
+
+    return sheetElements;
+  }
+
+  async function renderAll() {
+    const container = $("preview-container");
+    container.innerHTML = "";
+
+    if (!state.data) return;
+    await applyTypographyVars();
+
+    if (state.view === "editor") {
+      $("editor-panel").classList.add("visible");
+      $("json-editor").value = JSON.stringify(state.data, null, 2);
+      return;
+    }
+    $("editor-panel").classList.remove("visible");
+
+    const cfg = state.data.config || {};
+    const filterPerfil = $("filter-perfil").value;
+    const filterNum = $("filter-num").value;
+    const duplex = $("opt-duplex").checked;
+
+    const filtered = (state.data.cuadernillos || []).filter((c) => {
+      if (filterPerfil !== "todos" && (c.perfil || "refuerzo") !== filterPerfil) return false;
+      if (filterNum !== "todos" && String(c.num) !== filterNum) return false;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div style="background:#fff; padding:24px; border-radius:8px; border:1px solid #cbd5e1; color:#475569;">No hay cuadernillos que coincidan con el filtro seleccionado.</div>`;
+      return;
+    }
+
+    const licencia = cfg.licencia || "CC BY-NC-SA 4.0";
+
+    if (state.view === "alumnado") {
+      filtered.forEach((cuad) => {
+        const blocks = buildStudentBlocks(cfg, cuad);
+        const sheets = paginateBlocks(blocks, {
+          duplex,
+          insertBlankIfOdd: true,
+          footerLeft: licencia,
+          footerCenter: `${cfg.codigo_asignatura || ""} · Examen N.º ${cuad.num} (Mod. ${cuad.modelo || "-"}) · ${profileLabel(cuad.perfil || "refuerzo")}`
+        });
+        sheets.forEach((s) => container.appendChild(s));
+      });
+    } else if (state.view === "docente") {
+      const blocks = buildTeacherBlocks(cfg, filtered, state.data.alumnos_omitidos || []);
+      const sheets = paginateBlocks(blocks, {
+        duplex,
+        insertBlankIfOdd: false,
+        footerLeft: licencia,
+        footerCenter: `Solucionario Docente · ${cfg.codigo_asignatura || ""} · ${cfg.titulo_examen || ""}`
+      });
+      sheets.forEach((s) => container.appendChild(s));
+    }
+  }
+
+  // ===== CARGA DE ARCHIVOS =====
+  async function handleFiles(fileList, append = false) {
+    clearAlert();
+    const files = Array.from(fileList || []).filter((f) => f.name.toLowerCase().endsWith(".json"));
+    if (!files.length) {
+      showAlert("Selecciona al menos un archivo con extensión <code>.json</code>.", "err");
+      return;
+    }
+
+    const parsed = [];
+    const errors = [];
+    for (const f of files) {
+      try {
+        const txt = await f.text();
+        parsed.push({ name: f.name, json: JSON.parse(txt) });
+      } catch (e) {
+        errors.push(`Error de sintaxis JSON en <strong>${escapeHtml(f.name)}</strong>: ${escapeHtml(e.message)}`);
+      }
+    }
+
+    if (errors.length) {
+      showAlert(errors.join("<br>"), "err");
+      if (!parsed.length) return;
+    }
+
+    const datasets = append && state.data ? [state.data, ...parsed.map((p) => p.json)] : parsed.map((p) => p.json);
+    const merged = mergeDatasets(datasets);
+    const check = validateDataset(merged);
+
+    if (!check.ok) {
+      showAlert("El JSON no cumple el contrato de <code>repasos.json</code>:<br>• " + check.errors.map(escapeHtml).join("<br>• "), "err");
+      return;
+    }
+
+    state.data = merged;
+    state.loadedFiles = append ? [...state.loadedFiles, ...parsed.map((p) => p.name)] : parsed.map((p) => p.name);
+    if (!append) syncControlsFromConfig(merged.config);
+
+    if (check.warnings.length) {
+      showAlert(`<strong>Cargado con ${check.warnings.length} aviso(s):</strong><br>• ` + check.warnings.map(escapeHtml).join("<br>• "), "warn");
+    } else {
+      showAlert(`<strong>${merged.cuadernillos.length} cuadernillo(s)</strong> cargados y validados correctamente (${state.loadedFiles.map(escapeHtml).join(", ")}).`, "ok");
+    }
+
+    updateSummaryAndFilters();
+    await renderAll();
+  }
+
+  // ===== DATOS DE DEMOSTRACIÓN =====
+  function loadDemoData() {
+    const demo = {
+      schema_version: "1.0",
+      config: {
+        centro: "IES Profesor Julio Pérez",
+        departamento: "DEPARTAMENTO DE FÍSICA Y QUÍMICA",
+        profesor: "Luis Ángel Marqués Calvo",
+        anio: 2026,
+        codigo_asignatura: "FQ2",
+        asignatura: "Física y Química 2.º ESO",
+        titulo_examen: "Unidad 1: La actividad científica",
+        fecha: "15/11/2026",
+        marco: "LOMLOE (RD 217/2022)",
+        nota_maxima: 10.0,
+        doble_cara: true,
+        licencia: "CC BY-NC-SA 4.0",
+        tipografia: { fuente: "Roboto Mono", tamano_pt: 10.5, interlineado: 1.38 },
+        opciones_repaso: {
+          criterio_seleccion: "todos_con_ampliacion",
+          umbral_nota: 8.5,
+          umbral_logro_pregunta: 0.70,
+          tratamiento_excelencia: "ampliacion",
+          extension: "estandar",
+          modo_soluciones: "solo_docente",
+          incluir_ortografia: true
+        }
+      },
+      cuadernillos: [
+        {
+          num: 3,
+          modelo: "A",
+          nota_base: 4.10,
+          nota_final: 3.90,
+          perfil: "recuperacion",
+          titulo_cuadernillo: "Plan de Recuperación Personalizado",
+          mensaje_inicial: "Tienes una base buena en el vocabulario de laboratorio, pero necesitas reforzar **factores de conversión** y **notación científica** para aprobar la recuperación con seguridad.",
+          focos_detectados: [
+            { titulo: "Factores de conversión de unidades", preguntas_origen: ["P2"], tipo_fallo: "procedimental", logro_pct: 25 },
+            { titulo: "Notación científica y potencias de 10", preguntas_origen: ["P2", "P4"], tipo_fallo: "procedimental", logro_pct: 40 }
+          ],
+          bloques_teoria: [
+            {
+              foco: "Factores de conversión de unidades",
+              ideas_clave: [
+                "Un **factor de conversión** es una fracción igual a 1 formada por dos cantidades equivalentes en distintas unidades.",
+                "Coloca siempre la unidad que quieres **eliminar** en el lado opuesto (numerador frente a denominador)."
+              ],
+              error_a_evitar: "En P2 invertiste la fracción del tiempo y dejaste el resultado sin indicar la unidad del SI.",
+              tabla_resumen: {
+                cabeceras: ["Magnitud", "Equivalencia frecuente", "Unidad SI"],
+                filas: [
+                  ["Longitud", "1 km = 1000 m · 1 m = 100 cm", "m"],
+                  ["Tiempo", "1 h = 3600 s · 1 min = 60 s", "s"],
+                  ["Masa", "1 kg = 1000 g", "kg"]
+                ]
+              },
+              ejemplo_resuelto: {
+                enunciado: "Convierte 72 km/h a m/s mediante factores de conversión.",
+                pasos: [
+                  "Escribimos el dato en forma de fracción: $72\\,\\frac{\\text{km}}{\\text{h}}$.",
+                  "Multiplicamos por los factores para tachar km y h: $72\\,\\frac{\\text{km}}{\\text{h}} \\cdot \\frac{1000\\,\\text{m}}{1\\,\\text{km}} \\cdot \\frac{1\\,\\text{h}}{3600\\,\\text{s}} = \\frac{72000}{3600}\\,\\text{m/s}$.",
+                  "Dividimos y añadimos siempre la unidad final: **20 m/s**."
+                ]
+              }
+            }
+          ],
+          actividades: [
+            {
+              numero: 1,
+              foco: "Factores de conversión de unidades",
+              tipo: "operaciones",
+              enunciado: "Realiza las siguientes **conversiones** aplicando **factores de conversión** paso a paso:",
+              pista: "Para pasar de km/h a m/s, coloca 1 km en el denominador y 3600 s en el denominador.",
+              espacio_apartado_mm: 12,
+              apartados: [
+                { letra: "a", texto: "Pasa 108 km/h a m/s." },
+                { letra: "b", texto: "Pasa 450 g a kg." }
+              ],
+              solucion: {
+                pasos: [
+                  { apartado: "a", desarrollo: "$108\\,\\frac{\\text{km}}{\\text{h}} \\cdot \\frac{1000\\,\\text{m}}{1\\,\\text{km}} \\cdot \\frac{1\\,\\text{h}}{3600\\,\\text{s}} = 30\\,\\text{m/s}$", respuesta_final: "30 m/s" },
+                  { apartado: "b", desarrollo: "$450\\,\\text{g} \\cdot \\frac{1\\,\\text{kg}}{1000\\,\\text{g}} = 0{,}45\\,\\text{kg}$", respuesta_final: "0,45 kg" }
+                ],
+                nota_docente: "Comprobar que escribe explícitamente la unidad final en ambos apartados."
+              }
+            },
+            {
+              numero: 2,
+              foco: "Notación científica y potencias de 10",
+              tipo: "vf",
+              enunciado: "Indica **V o F** y **corrige** las afirmaciones falsas:",
+              pista: "En notación científica, la parte entera debe estar comprendida entre 1 y 9.",
+              afirmaciones: [
+                { letra: "a", texto: "El número 0,0045 en notación científica se escribe 4,5 × 10³." },
+                { letra: "b", texto: "El número 32 × 10⁴ está correctamente expresado en notación científica." },
+                { letra: "c", texto: "Un micrómetro (1 μm) equivale a 10⁻⁶ m." }
+              ],
+              solucion: {
+                pasos: [
+                  { apartado: "a", desarrollo: "Al ser un número menor que 1, el exponente es negativo: 4,5 × 10⁻³.", respuesta_final: "Falsa" },
+                  { apartado: "b", desarrollo: "La parte entera (32) es mayor o igual que 10; debe escribirse 3,2 × 10⁵.", respuesta_final: "Falsa" },
+                  { apartado: "c", desarrollo: "El prefijo micro (μ) equivale exactamente a 10⁻⁶.", respuesta_final: "Verdadera" }
+                ]
+              }
+            }
+          ],
+          refuerzo_ortografia: {
+            incluir: true,
+            palabras: [
+              { error: "hipotesis", correcta: "hipótesis", regla: "Palabra esdrújula: siempre lleva tilde en la antepenúltima sílaba.", es_cientifica: true },
+              { error: "obserbación", correcta: "observación", regla: "Con v (observar) y tilde por ser aguda acabada en -n.", es_cientifica: true }
+            ],
+            ejercicio: {
+              enunciado: "Completa la grafía o tilde correcta de cada término científico:",
+              items: [
+                { prompt: "hip_tesis", solucion: "hipótesis" },
+                { prompt: "obser_aci_n", solucion: "observación" },
+                { prompt: "magnit_d", solucion: "magnitud" },
+                { prompt: "m_todo cient_fico", solucion: "método científico" }
+              ]
+            }
+          }
+        },
+        {
+          num: 12,
+          modelo: "B",
+          nota_base: 9.50,
+          nota_final: 9.50,
+          perfil: "ampliacion",
+          titulo_cuadernillo: "Cuadernillo de Ampliación Científica",
+          mensaje_inicial: "Has dominado con solvencia todos los contenidos básicos de la unidad. Este cuadernillo profundiza en el **análisis dimensional**, la **incertidumbre experimental** y el **diseño de investigaciones controladas**.",
+          focos_detectados: [
+            { titulo: "Análisis dimensional y cifras significativas", preguntas_origen: [], tipo_fallo: "ampliacion", logro_pct: 100 },
+            { titulo: "Diseño experimental controlado", preguntas_origen: [], tipo_fallo: "ampliacion", logro_pct: 100 }
+          ],
+          bloques_teoria: [
+            {
+              foco: "Análisis dimensional e incertidumbre de medida",
+              ideas_clave: [
+                "Toda medida real tiene una **incertidumbre** asociada a la sensibilidad del instrumento (por ejemplo, una regla milimetrada tiene sensibilidad ±1 mm).",
+                "El **análisis dimensional** permite comprobar si una fórmula física es coherente verificando que las unidades de ambos lados coinciden."
+              ],
+              error_a_evitar: "Incluso en instrumentos digitales, el resultado nunca puede darse con más precisión que la menor división del aparato.",
+              ejemplo_resuelto: {
+                enunciado: "Comprueba dimensionalmente si la expresión $E_c = \\frac{1}{2} m \\cdot v^2$ tiene unidades de energía (julios, $\\text{J} = \\text{kg}\\cdot\\text{m}^2/\\text{s}^2$).",
+                pasos: [
+                  "Sustituimos cada magnitud por su unidad SI: $[m] = \\text{kg}$ y $[v] = \\text{m/s}$.",
+                  "Elevamos la velocidad al cuadrado: $[v^2] = \\text{m}^2/\\text{s}^2$.",
+                  "Multiplicamos ambas unidades (el factor 1/2 es adimensional): $\\text{kg} \\cdot \\frac{\\text{m}^2}{\\text{s}^2} = \\text{J}$. La ecuación es dimensionalmente correcta."
+                ]
+              }
+            }
+          ],
+          actividades: [
+            {
+              numero: 1,
+              foco: "Análisis dimensional y cifras significativas",
+              tipo: "problema",
+              enunciado: "**Resuelve** el siguiente problema de ampliación sobre densidad y conversión de volumen:",
+              pista: "Recuerda que 1 L = 1 dm³ = 1000 cm³.",
+              problemas: [
+                {
+                  enunciado: "Un bloque metálico tiene una masa de **2,70 kg** y un volumen de **1,00 L**. Calcula su densidad en **g/cm³** y en **kg/m³**.",
+                  mostrar_guia_pasos: true,
+                  espacio_calculo_mm: 16
+                }
+              ],
+              solucion: {
+                pasos: [
+                  { apartado: "g/cm³", desarrollo: "$m = 2700\\,\\text{g}$, $V = 1000\\,\\text{cm}^3 \\rightarrow d = \\frac{2700\\,\\text{g}}{1000\\,\\text{cm}^3} = 2{,}70\\,\\text{g/cm}^3$", respuesta_final: "2,70 g/cm³" },
+                  { apartado: "kg/m³", desarrollo: "$2{,}70\\,\\frac{\\text{g}}{\\text{cm}^3} \\cdot \\frac{1\\,\\text{kg}}{1000\\,\\text{g}} \\cdot \\frac{10^6\\,\\text{cm}^3}{1\\,\\text{m}^3} = 2700\\,\\text{kg/m}^3$", respuesta_final: "2700 kg/m³" }
+                ]
+              }
+            },
+            {
+              numero: 2,
+              foco: "Diseño experimental controlado",
+              tipo: "texto_libre",
+              justificacion_bloque: "Actividad abierta de diseño experimental con esquema propio.",
+              enunciado: "**Reto de laboratorio:** Diseña un experimento para investigar cómo influye la **temperatura del agua** en el tiempo que tarda en disolverse una pastilla efervescente.",
+              contenido: "Dibuja un esquema sencillo del montaje e indica explícitamente la **variable independiente**, la **variable dependiente**, al menos **tres variables controladas** y cómo reducirías el error aleatorio.",
+              espacio_libre_mm: 28,
+              lineas_respuesta: 4,
+              solucion: {
+                pasos: [
+                  { apartado: "Variables", desarrollo: "VI: temperatura del agua (p. ej., 10 °C, 25 °C, 50 °C). VD: tiempo total de disolución (s). Controladas: volumen de agua (150 mL), tipo y masa de pastilla, forma del vaso y ausencia de agitación.", respuesta_final: "Repetir 3 veces cada temperatura y calcular la media." }
+                ]
+              }
+            }
+          ],
+          refuerzo_ortografia: { incluir: false }
+        }
+      ],
+      alumnos_omitidos: [
+        { num: 7, modelo: "C", nota_final: 8.90, motivo: "Demo: ejemplo de alumno omitido por no presentar puntos débiles." }
+      ]
+    };
+
+    state.data = demo;
+    state.loadedFiles = ["demo_repasos.json"];
+    syncControlsFromConfig(demo.config);
+    showAlert("Demo cargada (incluye 1 plan de <strong>Recuperación</strong> con ortografía y 1 <strong>Cuadernillo de Ampliación</strong>). Cambia entre las vistas 1, 2 y 3 para probar todas las funciones.", "ok");
+    updateSummaryAndFilters();
+    renderAll();
+  }
+
+  // ===== EVENTOS UI =====
+  const dropZone = $("drop-zone");
+  const fileInput = $("file-input");
+  let appendMode = false;
+
+  $("btn-pick-files").addEventListener("click", () => { appendMode = false; fileInput.value = ""; fileInput.click(); });
+  $("btn-add-files").addEventListener("click", () => { appendMode = true; fileInput.value = ""; fileInput.click(); });
+  fileInput.addEventListener("change", (e) => handleFiles(e.target.files, appendMode));
+
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    handleFiles(e.dataTransfer.files, Boolean(state.data));
+  });
+
+  $("btn-demo").addEventListener("click", loadDemoData);
+
+  $("btn-clear").addEventListener("click", () => {
+    state.data = null;
+    state.loadedFiles = [];
+    $("preview-container").innerHTML = "";
+    $("status-bar").classList.remove("visible");
+    $("editor-panel").classList.remove("visible");
+    $("btn-print").disabled = true;
+    $("btn-download-json").disabled = true;
+    $("btn-add-files").style.display = "none";
+    $("btn-clear").style.display = "none";
+    clearAlert();
+  });
+
+  $("btn-print").addEventListener("click", () => {
+    if (state.view === "editor") {
+      showAlert("Cambia a la <strong>Vista 1 (Alumnado)</strong> o <strong>Vista 2 (Solucionario Docente)</strong> antes de imprimir.", "warn");
+      return;
+    }
+    window.print();
+  });
+
+  $("btn-download-json").addEventListener("click", () => {
+    if (!state.data) return;
+    const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const asig = (state.data.config?.codigo_asignatura || "BG1_FQ2").replace(/\W+/g, "_");
+    a.href = url;
+    a.download = `repasos_completo_${asig}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.view = btn.dataset.view;
+      renderAll();
+    });
+  });
+
+  ["filter-perfil", "filter-num", "opt-duplex", "opt-pistas", "opt-autocorr", "opt-nota", "opt-ort", "opt-font", "opt-size", "opt-lh"].forEach((id) => {
+    $(id).addEventListener("change", () => renderAll());
+  });
+
+  $("btn-format-json").addEventListener("click", () => {
+    try {
+      const obj = JSON.parse($("json-editor").value);
+      $("json-editor").value = JSON.stringify(obj, null, 2);
+      clearAlert();
+    } catch (e) {
+      showAlert("Error de sintaxis JSON: " + escapeHtml(e.message), "err");
+    }
+  });
+
+  $("btn-apply-json").addEventListener("click", () => {
+    try {
+      const obj = JSON.parse($("json-editor").value);
+      const check = validateDataset(obj);
+      if (!check.ok) {
+        showAlert("Errores en JSON:<br>• " + check.errors.map(escapeHtml).join("<br>• "), "err");
+        return;
+      }
+      state.data = obj;
+      updateSummaryAndFilters();
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === "alumnado"));
+      state.view = "alumnado";
+      showAlert("Cambios aplicados y paginación recalculada.", "ok");
+      renderAll();
+    } catch (e) {
+      showAlert("No se pudo aplicar el JSON: " + escapeHtml(e.message), "err");
+    }
+  });
+})();
+</script>
+</body>
+</html>
